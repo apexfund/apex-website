@@ -82,12 +82,8 @@ function RandomWalks() {
         strokeLinejoin="round"
       />
 
-      <g className="walks-end" fill="#fff" fontSize="12">
+      <g className="walks-end" fill="#fff">
         <circle cx={END_X} cy={bestEndY} r={4.5} />
-        <text x={END_X + 12} y={bestEndY + 4} fontWeight="600">Best</text>
-        <text x={END_X} y={H - 4} textAnchor="end" fillOpacity="0.75">
-          {N_WALKS} simulated random walks
-        </text>
       </g>
     </svg>
   )
