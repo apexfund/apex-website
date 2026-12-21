@@ -6,6 +6,7 @@ import { api } from "../../convex/_generated/api";
 import Header from "../components/header";
 import Footer from "../components/footer";
 import LogoShowcase from "../components/LogoShowcase";
+import RandomWalks from "../components/RandomWalks";
 
 /* ─── tokens ─────────────────────────────────────────────── */
 const STRIP      = '#96BFCF'
@@ -15,185 +16,6 @@ const SERIF      = 'Georgia, serif'
 
 /* Hero gradient — deeper blue so white text reads comfortably */
 const HERO_GRADIENT = 'linear-gradient(145deg, #1B5470 0%, #2B7291 30%, #3E8DAA 65%, #6BAABF 100%)'
-
-/* ─── Mountain + chart graphic (matches logo motif) ─────── */
-function HeroGraphic() {
-  const na = (op: number) => `rgba(255,255,255,${op})`
-
-  /* Mountain ridge points — angular, matches logo style */
-  const ridge = [
-    [0,   430],
-    [50,  360],
-    [95,  285],   // shoulder
-    [130, 195],   // peak 1 (left, smaller)
-    [160, 255],   // valley
-    [200, 110],   // peak 2 (center, tallest)
-    [240, 270],   // valley
-    [280, 185],   // peak 3 (center-right)
-    [330, 295],   // valley
-    [375, 230],   // peak 4 (right)
-    [440, 310],
-    [480, 290],
-  ]
-
-  const ridgePath  = ridge.map(([x,y], i) => `${i===0?'M':'L'}${x},${y}`).join(' ')
-  const fillPath   = ridgePath + ` L480,480 L0,480 Z`
-
-  /* Geometric triangulation lines (logo-inspired faceting) */
-  const facets = [
-    // Peak 2 (tallest) — main focal point
-    [[200,110],[170,210]],
-    [[200,110],[230,220]],
-    [[160,255],[195,215]],
-    [[195,215],[240,270]],
-    // cross-facet band
-    [[130,195],[165,245]],
-    [[165,245],[160,255]],
-    // Peak 1
-    [[130,195],[105,270]],
-    [[130,195],[155,260]],
-    // Peak 3
-    [[280,185],[260,250]],
-    [[280,185],[305,255]],
-    [[260,250],[295,290]],
-    // Peak 4
-    [[375,230],[355,290]],
-    [[375,230],[400,280]],
-    // horizontal contour suggestions
-    [[95,285],[130,195]],   // ridge connectors (already part of outline)
-  ]
-
-  /* Horizontal contour lines (topographic feel) */
-  const contours = [
-    { y: 310, x1: 65,  x2: 360, dash: '5 5' },
-    { y: 255, x1: 100, x2: 290, dash: '4 5' },
-    { y: 200, x1: 130, x2: 260, dash: '3 5' },
-    { y: 155, x1: 160, x2: 235, dash: '3 6' },
-  ]
-
-  /* Rising chart / trend line — mirrors the logo's arrow motif */
-  const chart = [
-    [15, 415], [55, 370], [100, 305],
-    [140, 245], [185, 185], [220, 215],
-    [260, 155], [305, 175], [355, 100],
-    [400,  75], [440,  48],
-  ]
-  const chartPath = chart.map(([x,y], i) => `${i===0?'M':'L'}${x},${y}`).join(' ')
-
-  /* Arrow head at end of chart line, pointing upper-right */
-  const [ax, ay] = chart[chart.length - 1]
-  const arrowAngle = Math.atan2(
-    chart[chart.length-2][1] - ay,
-    chart[chart.length-2][0] - ax
-  )
-  const arrow = [
-    [ax + 14*Math.cos(arrowAngle - 0.4), ay + 14*Math.sin(arrowAngle - 0.4)],
-    [ax + 14*Math.cos(arrowAngle + 0.4), ay + 14*Math.sin(arrowAngle + 0.4)],
-  ]
-
-  return (
-    <svg
-      viewBox="0 0 480 480"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ width: '100%', height: '100%', maxHeight: 460 }}
-      aria-hidden
-    >
-      <defs>
-        <style>{`
-          @keyframes apexFillReveal {
-            from { clip-path: inset(0 100% 0 0); }
-            to   { clip-path: inset(0 0%   0 0); }
-          }
-          @keyframes apexDrawLine {
-            to { stroke-dashoffset: 0; }
-          }
-          @keyframes apexFadeIn {
-            from { opacity: 0; }
-            to   { opacity: 1; }
-          }
-          .apex-fill {
-            animation: apexFillReveal 1.8s cubic-bezier(0.76, 0, 0.24, 1) 0.2s both;
-          }
-          .apex-ridge {
-            stroke-dasharray: 2000;
-            stroke-dashoffset: 2000;
-            animation: apexDrawLine 1.8s cubic-bezier(0.76, 0, 0.24, 1) 0.2s forwards;
-          }
-          .apex-facets {
-            opacity: 0;
-            animation: apexFadeIn 0.7s ease 1.3s forwards;
-          }
-          .apex-contours {
-            opacity: 0;
-            animation: apexFadeIn 0.7s ease 1.5s forwards;
-          }
-          .apex-chart {
-            stroke-dasharray: 1400;
-            stroke-dashoffset: 1400;
-            animation: apexDrawLine 1.3s cubic-bezier(0.76, 0, 0.24, 1) 1.6s forwards;
-          }
-          .apex-finish {
-            opacity: 0;
-            animation: apexFadeIn 0.5s ease 2.6s forwards;
-          }
-        `}</style>
-      </defs>
-
-      {/* Mountain fill — very faint, reveals left → right */}
-      <path d={fillPath} fill={na(0.06)} className="apex-fill" />
-
-      {/* Mountain outline — draws left → right */}
-      <path
-        d={ridgePath}
-        stroke={na(0.40)} strokeWidth="1.8"
-        fill="none" strokeLinejoin="miter"
-        className="apex-ridge"
-      />
-
-      {/* Facet / triangulation lines — fade in after outline */}
-      <g className="apex-facets">
-        {facets.map(([[x1,y1],[x2,y2]], i) => (
-          <line key={i}
-            x1={x1} y1={y1} x2={x2} y2={y2}
-            stroke={na(0.18)} strokeWidth="1"
-          />
-        ))}
-      </g>
-
-      {/* Topographic contour lines + base line — fade in after facets */}
-      <g className="apex-contours">
-        {contours.map((c, i) => (
-          <line key={i}
-            x1={c.x1} y1={c.y} x2={c.x2} y2={c.y}
-            stroke={na(0.10)} strokeWidth="0.9"
-            strokeDasharray={c.dash}
-          />
-        ))}
-        <line x1={0} y1={435} x2={480} y2={435} stroke={na(0.10)} strokeWidth="1" />
-      </g>
-
-      {/* Rising trend line — draws in after mountain settles */}
-      <path
-        d={chartPath}
-        stroke={na(0.60)} strokeWidth="2.2"
-        fill="none" strokeLinejoin="round" strokeLinecap="round"
-        className="apex-chart"
-      />
-
-      {/* Arrow head + peak dots — pop in once chart finishes */}
-      <g className="apex-finish">
-        <polygon
-          points={`${ax},${ay} ${arrow[0][0]},${arrow[0][1]} ${arrow[1][0]},${arrow[1][1]}`}
-          fill={na(0.60)}
-        />
-        {[[130,195],[200,110],[280,185],[375,230]].map(([x,y]) => (
-          <circle key={`${x}${y}`} cx={x} cy={y} r={3.5} fill={na(0.45)} />
-        ))}
-      </g>
-    </svg>
-  )
-}
 
 /* ─── Shared sub-components ─────────────────────────────── */
 
@@ -236,18 +58,18 @@ const Landing = ({ placements = [], sponsors = [] }: { placements?: Logo[], spon
           className="max-w-7xl mx-auto px-6 sm:px-8"
           style={{ position: 'relative', paddingTop: 96, paddingBottom: 80 }}
         >
-          {/* Mountain — background graphic, right side */}
+          {/* Random walks — background graphic, right side */}
           <div
             className="hidden lg:block"
             style={{
               position: 'absolute',
-              right: -100,
-              top: 20,
-              width: '72%',
+              right: -20,
+              top: 80,
+              width: '49%',
               pointerEvents: 'none',
             }}
           >
-            <HeroGraphic />
+            <RandomWalks />
           </div>
 
           {/* Heading — left side */}
