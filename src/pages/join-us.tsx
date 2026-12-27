@@ -3,7 +3,8 @@ import { api } from "../../convex/_generated/api"
 import ConvexErrorBoundary from "../components/ConvexErrorBoundary"
 import Header from "../components/header"
 import Footer from "../components/footer"
-import LogoShowcase from "../components/LogoShowcase"
+import PlacementGrid from "../components/PlacementGrid"
+import { defaultPlacements, resolvePublicPlacements, type Placement } from "../utils/placements"
 
 const HERO_GRADIENT = 'linear-gradient(145deg, #1B5470 0%, #2B7291 30%, #3E8DAA 65%, #6BAABF 100%)'
 const STRIP      = '#96BFCF'
@@ -165,7 +166,7 @@ function Divider() {
   return null
 }
 
-const JoinUs = ({ placements = [] }: { placements?: { _id: string; name: string; url: string | null }[] }) => {
+const JoinUs = ({ placements = defaultPlacements }: { placements?: Placement[] }) => {
 
   return (
   <div style={{ minHeight: '100vh', paddingTop: 72 }}>
@@ -242,7 +243,7 @@ const JoinUs = ({ placements = [] }: { placements?: { _id: string; name: string;
           </div>
           <div>
             <p style={{ fontSize: 13, color: '#9CA3AF', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, margin: '0 0 32px 0' }}>Where our members have gone</p>
-            <LogoShowcase logos={placements} emptyLabel="Placements will appear here soon." sizeScale={1.45} light />
+            <PlacementGrid placements={placements} />
           </div>
         </div>
       </section>
@@ -338,10 +339,11 @@ const JoinUs = ({ placements = [] }: { placements?: { _id: string; name: string;
 }
 
 function JoinUsData() {
-  const placements = useQuery(api.placements.list) ?? []
-  return <JoinUs placements={placements} />
+  const placements = useQuery(api.placements.list)
+  return <JoinUs placements={resolvePublicPlacements(placements)} />
 }
 
 export default function JoinUsPage() {
-  return <ConvexErrorBoundary fallback={<JoinUs placements={[]} />}><JoinUsData /></ConvexErrorBoundary>
+  if (!import.meta.env.VITE_CONVEX_URL) return <JoinUs />
+  return <ConvexErrorBoundary fallback={<JoinUs />}><JoinUsData /></ConvexErrorBoundary>
 }

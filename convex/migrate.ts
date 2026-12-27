@@ -1,13 +1,14 @@
 import { internalAction, internalMutation } from './_generated/server'
 import { internal } from './_generated/api'
 import { v } from 'convex/values'
+import { getPlacementArtwork } from './placementCatalog'
 
 const tableArg = v.union(v.literal('placements'), v.literal('sponsors'))
 
 /** The dev deployment we copy logos from. */
 const DEV_URL = 'https://grand-vulture-41.convex.cloud'
 
-type SourceItem = { name: string; order: number; url: string | null }
+type SourceItem = { name: string; order: number; url: string | null; asset?: string }
 
 /**
  * Delete every row (and its stored file) from a logo table. Used to make an
@@ -20,7 +21,7 @@ export const clearTable = internalMutation({
   handler: async (ctx, { table }) => {
     const rows = await ctx.db.query(table).collect()
     for (const row of rows) {
-      await ctx.storage.delete(row.storageId)
+      if (row.storageId) await ctx.storage.delete(row.storageId)
       await ctx.db.delete(row._id)
     }
     return rows.length
@@ -31,12 +32,19 @@ export const insertLogo = internalMutation({
   args: {
     table: tableArg,
     name: v.string(),
-    storageId: v.id('_storage'),
+    storageId: v.optional(v.id('_storage')),
+    asset: v.optional(v.string()),
     order: v.number(),
   },
   returns: v.null(),
-  handler: async (ctx, { table, name, storageId, order }) => {
-    await ctx.db.insert(table, { name, storageId, order })
+  handler: async (ctx, { table, name, storageId, asset, order }) => {
+    if (table === 'placements' && asset && getPlacementArtwork(asset)) {
+      await ctx.db.insert('placements', { name, catalogKey: asset, order })
+    } else if (storageId) {
+      await ctx.db.insert(table, { name, storageId, order })
+    } else {
+      throw new Error('Logo requires a stored file or catalog asset')
+    }
     return null
   },
 })
@@ -76,6 +84,13 @@ export const importLogos = internalAction({
     const items = [...data.value].sort((a, b) => a.order - b.order)
     let imported = 0
     for (const item of items) {
+      if (table === 'placements' && item.asset && getPlacementArtwork(item.asset)) {
+        await ctx.runMutation(internal.migrate.insertLogo, {
+          table, name: item.name, asset: item.asset, order: item.order,
+        })
+        imported++
+        continue
+      }
       if (!item.url) continue
       const fileRes = await fetch(item.url)
       if (!fileRes.ok) {

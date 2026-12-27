@@ -383,7 +383,7 @@ function Admin() {
             sessionToken={sessionToken!}
             apiModule={api.placements}
             heading="Placements"
-            blurb="Upload transparent PNG company logos. They appear in the Member Placements section on the home page."
+            blurb="Upload transparent PNG company logos for a white background. Placements appear on the home page and Join Us."
           />
         )}
 

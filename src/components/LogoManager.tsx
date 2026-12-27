@@ -29,7 +29,7 @@ type LogoItem = {
   _id: Id<'placements'>
   _creationTime: number
   name: string
-  storageId: Id<'_storage'>
+  asset?: string
   order: number
   url: string | null
 }
@@ -80,7 +80,7 @@ export default function LogoManager({
       if (dragIndex !== null) return prev // don't disrupt an in-progress drag
       const sameOrder =
         prev.length === items.length &&
-        prev.every((p, i) => p._id === items[i]._id && p.url === items[i].url && p.name === items[i].name)
+        prev.every((p, i) => p._id === items[i]._id && p.url === items[i].url && p.name === items[i].name && p.asset === items[i].asset)
       return sameOrder ? prev : items
     })
   }, [items, dragIndex])
@@ -264,11 +264,12 @@ export default function LogoManager({
               onDragEnd={() => { setDragIndex(null); setDragOverIndex(null) }}
               onClick={() => { if (replacingId !== p._id) pickReplacement(p._id) }}
               title="Drag to reorder · Click to replace image"
-              style={{ height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg, #1B5470, #3E8DAA)', borderRadius: 6, position: 'relative', cursor: 'grab' }}
+              style={{ height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', background: p.asset ? '#f6f8fb' : 'linear-gradient(135deg, #1B5470, #3E8DAA)', borderRadius: 6, position: 'relative', cursor: 'grab' }}
             >
               {p.url && <img src={p.url} alt={p.name} draggable={false} style={{ maxHeight: 44, maxWidth: '80%', objectFit: 'contain', opacity: replacingId === p._id ? 0.3 : 1 }} />}
-              <span style={{ position: 'absolute', top: 6, left: 8, fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: 600 }}>#{i + 1}</span>
-              <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 13, color: 'rgba(255,255,255,0.55)', lineHeight: 1 }}>⠿</span>
+              {p.asset && !p.url && <span style={{ fontFamily: SERIF, color: TEXT }}>{p.name}</span>}
+              <span style={{ position: 'absolute', top: 6, left: 8, fontSize: 11, color: p.asset ? TEXT : 'rgba(255,255,255,0.6)', fontWeight: 600 }}>#{i + 1}</span>
+              <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 13, color: p.asset ? TEXT : 'rgba(255,255,255,0.55)', lineHeight: 1 }}>⠿</span>
               {replacingId === p._id && (
                 <span style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 12, color: '#fff', fontWeight: 600 }}>Replacing…</span>
               )}

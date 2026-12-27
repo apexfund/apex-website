@@ -19,7 +19,8 @@ export default defineSchema({
 
   placements: defineTable({
     name: v.string(),
-    storageId: v.id('_storage'),
+    storageId: v.optional(v.id('_storage')),
+    catalogKey: v.optional(v.string()),
     order: v.number(),
   }),
 

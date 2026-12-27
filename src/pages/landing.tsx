@@ -6,6 +6,8 @@ import { api } from "../../convex/_generated/api";
 import Header from "../components/header";
 import Footer from "../components/footer";
 import LogoShowcase from "../components/LogoShowcase";
+import { GroupedPlacementGrid } from "../components/PlacementGrid";
+import { defaultPlacements, resolvePublicPlacements, type Placement } from "../utils/placements";
 import RandomWalks from "../components/RandomWalks";
 
 /* ─── tokens ─────────────────────────────────────────────── */
@@ -21,7 +23,7 @@ const HERO_GRADIENT = 'linear-gradient(145deg, #1B5470 0%, #2B7291 30%, #3E8DAA 
 
 /* ─── Landing page ─────────────────────────────────────── */
 type Logo = { _id: string; name: string; url: string | null }
-const Landing = ({ placements = [], sponsors = [] }: { placements?: Logo[], sponsors?: Logo[] }) => {
+const Landing = ({ placements = defaultPlacements, sponsors = [] }: { placements?: Placement[], sponsors?: Logo[] }) => {
   const [animatedNumber, setAnimatedNumber] = useState(0)
 
   useEffect(() => {
@@ -148,21 +150,13 @@ const Landing = ({ placements = [], sponsors = [] }: { placements?: Logo[], spon
           </div>
         </section>
 
-        {/* Member Placements */}
-        <section id="placements" className="max-w-7xl mx-auto px-6 sm:px-8" style={{ paddingTop: 64, paddingBottom: 64 }}>
+        <section id="placements" className="placements-section max-w-7xl mx-auto px-6 sm:px-8" aria-labelledby="placements-heading">
           <div className="section-inner">
-            <div style={{ marginBottom: 20 }}>
-              <span style={{ color: 'rgba(220,240,250,0.75)', fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase' }}>Alumni Network</span>
-            </div>
-            <h2 style={{ fontFamily: SERIF, fontSize: 'clamp(30px,4vw,52px)', fontWeight: 400, lineHeight: 1.15, letterSpacing: '-0.02em', color: '#DCF0F8', margin: '0 0 16px 0' }}>
-              Member Placements
-            </h2>
-            <p style={{ fontSize: 16, color: 'rgba(220,240,250,0.65)', lineHeight: 1.7, maxWidth: 500, margin: '0 0 48px 0' }}>
-              Our members have secured positions at top firms in the industry, a testament to the skills gained through Apex.
+            <h2 id="placements-heading">Member Placements</h2>
+            <p className="placements-section__intro">
+              Our members have secured positions at top firms across industries, a testament to the skills gained through Apex.
             </p>
-            <div style={{ padding: '8px 0' }}>
-              <LogoShowcase logos={placements} emptyLabel="Placements will appear here soon." sizeScale={1.45} />
-            </div>
+            <GroupedPlacementGrid placements={placements} />
           </div>
         </section>
 
@@ -221,11 +215,12 @@ class ConvexBoundary extends Component<{ children: ReactNode }, { dead: boolean 
 }
 
 function LandingWithData() {
-  const placements = useQuery(api.placements.list) ?? []
+  const placements = useQuery(api.placements.list)
   const sponsors = useQuery(api.sponsors.list) ?? []
-  return <Landing placements={placements} sponsors={sponsors} />
+  return <Landing placements={resolvePublicPlacements(placements)} sponsors={sponsors} />
 }
 
 export default function LandingPage() {
+  if (!import.meta.env.VITE_CONVEX_URL) return <Landing />
   return <ConvexBoundary><LandingWithData /></ConvexBoundary>
 }
