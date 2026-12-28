@@ -25,8 +25,8 @@
 .placement-panel {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  row-gap: clamp(2rem, 3.6vw, 2.75rem);
-  padding: clamp(1.125rem, 3.2vw, 2rem);
+  row-gap: clamp(1.75rem, 3vw, 2.25rem);
+  padding: clamp(1.125rem, 2.6vw, 1.75rem) clamp(1.125rem, 3.2vw, 2rem);
   background: #fff;
   color: #0c1929;
   border-radius: 0.75rem;
@@ -57,7 +57,18 @@
 }
 
 .placement-panel .placement-grid {
-  gap: clamp(0.625rem, 1.15vw, 0.9375rem) clamp(1.125rem, 1.8vw, 1.625rem);
+  --placements-per-row: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.5625rem, 1vw, 0.75rem) 0;
+}
+
+.placement-panel .placement-grid__cell {
+  box-sizing: border-box;
+  flex: 0 0 calc(100% / var(--placements-per-row));
+  min-height: clamp(3.125rem, 5vw, 3.75rem);
+  padding-inline: clamp(0.5rem, 1vw, 0.875rem);
 }
 
 .placement-grid {
@@ -90,26 +101,11 @@
 }
 
 .placement-grid__cell[data-employer="rbc"] .placement-grid__logo {
-  height: clamp(3rem, 5.6vw, 3.5rem);
+  height: clamp(2.875rem, 5.4vw, 3.25rem);
 }
 
-.placement-grid__captioned-seal {
-  display: grid;
-  justify-items: center;
-  gap: 0.2rem;
-  color: #235e91;
-  font-family: Georgia, serif;
-  font-size: clamp(0.75rem, 1.25vw, 0.875rem);
-  font-variant-caps: small-caps;
-  font-weight: 700;
-  letter-spacing: 0.025em;
-  line-height: 1.2;
-  text-align: center;
-}
-
-.placement-grid__captioned-seal .placement-grid__logo {
-  width: auto;
-  height: clamp(2.5rem, 4.6vw, 3rem);
+.placement-grid__cell[data-employer="federal-reserve"] .placement-grid__logo {
+  height: clamp(2.75rem, 5.4vw, 3.375rem);
 }
 
 .placement-grid__cell:is([data-employer="stifel"], [data-employer="varde"]) .placement-grid__logo {
@@ -120,12 +116,25 @@
   height: clamp(1.875rem, 3.65vw, 2.375rem);
 }
 
+.placement-panel [data-employer="citadel"] .placement-grid__logo {
+  max-width: 10.75rem;
+}
+
+.placement-panel [data-employer="point72"] .placement-grid__logo {
+  height: clamp(2.125rem, 4.65vw, 3.0625rem);
+}
+
 .placement-panel [data-employer="verition"] .placement-grid__logo {
   height: clamp(2.5rem, 4.8vw, 3.25rem);
 }
 
-.placement-panel :is([data-employer="google"], [data-employer="netflix"], [data-employer="coinbase"]) .placement-grid__logo {
+.placement-panel :is([data-employer="google"], [data-employer="coinbase"]) .placement-grid__logo {
   width: 92%;
+}
+
+.placement-panel :is([data-employer="imc"], [data-employer="meta"], [data-employer="netflix"]) .placement-grid__logo {
+  width: 92%;
+  max-width: 9rem;
 }
 
 .placement-grid__name {
@@ -146,17 +155,73 @@
 
 @media (min-width: 30rem) {
   .placement-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .placement-panel .placement-grid { --placements-per-row: 3; }
+}
+
+@media (30rem <= width < 48rem) {
+  /* Wrap the last four finance placements as two pairs. */
+  .placement-group--finance .placement-grid:has(> :nth-child(16):last-child) > :nth-child(n + 13) {
+    --placements-per-row: 2;
+  }
 }
 
 @media (min-width: 48rem) {
   .placement-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .placement-panel .placement-grid { --placements-per-row: 4; }
+
+  .placement-panel :is([data-employer="apple"], [data-employer="aws"], [data-employer="draftkings"]) {
+    flex-basis: calc(75% / var(--placements-per-row));
+  }
+
+  .placement-panel [data-employer="citadel"] {
+    padding-inline: 0.375rem;
+  }
 }
 
 @media (min-width: 64rem) {
   .placement-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .placement-panel .placement-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+  .placement-group--trading .placement-grid {
+    max-width: 53rem;
+    margin-inline: auto;
+  }
+
+  .placement-group--trading [data-employer="point72"] {
+    flex-basis: 22.5%;
+  }
+
+  .placement-group--trading [data-employer="rbc"] {
+    flex-basis: 20%;
+  }
+
+  .placement-panel :is(.placement-group--technology, .placement-group--finance) .placement-grid {
+    --placements-per-row: 5;
+  }
+
+  /* The 16-employer grid uses a six-logo middle row. */
+  .placement-group--finance .placement-grid:has(> :nth-child(16):last-child) {
+    > :nth-child(n + 6):nth-child(-n + 11) {
+      --placements-per-row: 6;
+    }
+
+    /* A compact seal needs less width than the surrounding wordmarks. */
+    &:has(> [data-employer="federal-reserve"]:nth-child(n + 6):nth-child(-n + 11)) {
+      > :nth-child(n + 6):nth-child(-n + 11) {
+        flex-basis: 18%;
+      }
+
+      > [data-employer="federal-reserve"]:nth-child(n + 6):nth-child(-n + 11) {
+        flex-basis: 10%;
+        padding-inline: 0.25rem;
+      }
+    }
+  }
+
+  .placement-panel [data-employer="bmo-capital-markets"] {
+    padding-inline: 0.375rem;
+  }
 
   .placement-panel [data-employer="bmo-capital-markets"] .placement-grid__logo {
-    max-width: 10.5rem;
+    max-width: 10.75rem;
   }
 }

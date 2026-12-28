@@ -12,19 +12,18 @@ const groupLabels = {
   additional: 'Additional Placements',
 } as const
 
-const groupOrder = ['finance', 'trading', 'technology', 'additional'] as const
+const groupOrder = ['trading', 'technology', 'finance', 'additional'] as const
 type GroupKey = PlacementGroup | 'additional'
 
-function PlacementMark({ name, src, showCaption }: {
+function PlacementMark({ name, src }: {
   name: string
   src: string | null
-  showCaption: boolean
 }) {
   const [failed, setFailed] = useState(false)
 
   if (!src || failed) return <span className="placement-grid__name">{name}</span>
 
-  const logo = (
+  return (
     <img
       className="placement-grid__logo"
       src={src}
@@ -34,15 +33,6 @@ function PlacementMark({ name, src, showCaption }: {
       decoding="async"
       onError={() => setFailed(true)}
     />
-  )
-
-  if (!showCaption) return logo
-
-  return (
-    <span className="placement-grid__captioned-seal">
-      {logo}
-      <span aria-hidden="true">{name}</span>
-    </span>
   )
 }
 
@@ -61,7 +51,7 @@ export default function PlacementGrid({ placements, labelledBy }: {
         const employer = catalogKey ?? asset
         return (
           <li key={_id} className="placement-grid__cell" data-employer={employer}>
-            <PlacementMark key={src} name={name} src={src} showCaption={employer === 'federal-reserve'} />
+            <PlacementMark key={src} name={name} src={src} />
           </li>
         )
       })}
