@@ -3,13 +3,13 @@ import { getPlacementArtwork, getPlacementGroup, type PlacementGroup } from '../
 import type { Placement } from '../utils/placements'
 import '../styles/placements.css'
 
-const emptyLabel = 'Placements will appear here soon.'
+const emptyLabel = 'Career outcomes will appear here soon.'
 
 const groupLabels = {
   finance: 'Traditional Finance',
-  trading: 'Quant Finance',
+  trading: 'Quantitative Finance',
   technology: 'Technology',
-  additional: 'Additional Placements',
+  additional: 'Additional Employers',
 } as const
 
 const groupOrder = ['trading', 'technology', 'finance', 'additional'] as const
@@ -44,7 +44,7 @@ export default function PlacementGrid({ placements, labelledBy }: {
 
   return (
     <ul className="placement-grid" role="list"
-      aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : 'Placement employers'}>
+      aria-labelledby={labelledBy} aria-label={labelledBy ? undefined : 'Employers that made offers'}>
       {placements.map(({ _id, name, url, asset, catalogKey }) => {
         const artwork = getPlacementArtwork(asset)
         const src = artwork ? artwork.url : url

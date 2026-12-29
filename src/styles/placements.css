@@ -97,7 +97,7 @@
 }
 
 .placement-grid__cell[data-employer="aws"] .placement-grid__logo {
-  height: clamp(2.375rem, 4.6vw, 3rem);
+  height: clamp(2.125rem, 4.05vw, 2.625rem);
 }
 
 .placement-grid__cell[data-employer="rbc"] .placement-grid__logo {
@@ -116,25 +116,47 @@
   height: clamp(1.875rem, 3.65vw, 2.375rem);
 }
 
-.placement-panel [data-employer="citadel"] .placement-grid__logo {
+.placement-grid__cell[data-employer="uber"] .placement-grid__logo {
+  height: clamp(1.5625rem, 2.8vw, 1.875rem);
+}
+
+.placement-grid__cell[data-employer="wells-fargo"] .placement-grid__logo {
+  height: clamp(2.5rem, 5vw, 3.125rem);
+}
+
+.placement-panel :is([data-employer="citadel"], [data-employer="two-sigma"]) .placement-grid__logo {
   max-width: 10.75rem;
 }
 
-.placement-panel [data-employer="point72"] .placement-grid__logo {
-  height: clamp(2.125rem, 4.65vw, 3.0625rem);
+.placement-panel [data-employer="imc"] .placement-grid__logo {
+  width: 96%;
+  max-width: 9.625rem;
 }
 
-.placement-panel [data-employer="verition"] .placement-grid__logo {
-  height: clamp(2.5rem, 4.8vw, 3.25rem);
+.placement-panel [data-employer="point72"] .placement-grid__logo {
+  height: clamp(2.125rem, 4.4vw, 2.875rem);
+}
+
+.placement-panel :is([data-employer="balyasny"], [data-employer="verition"], [data-employer="garda"]) .placement-grid__logo {
+  width: 92%;
+  max-width: 9.125rem;
+}
+
+.placement-panel [data-employer="goldman-sachs"] .placement-grid__logo {
+  height: clamp(2.125rem, 4.7vw, 3.125rem);
 }
 
 .placement-panel :is([data-employer="google"], [data-employer="coinbase"]) .placement-grid__logo {
   width: 92%;
 }
 
-.placement-panel :is([data-employer="imc"], [data-employer="meta"], [data-employer="netflix"]) .placement-grid__logo {
+.placement-panel :is([data-employer="meta"], [data-employer="netflix"]) .placement-grid__logo {
   width: 92%;
   max-width: 9rem;
+}
+
+.placement-panel [data-employer="blackrock"] .placement-grid__logo {
+  max-width: 9.25rem;
 }
 
 .placement-grid__name {
@@ -159,8 +181,8 @@
 }
 
 @media (30rem <= width < 48rem) {
-  /* Wrap the last four finance placements as two pairs. */
-  .placement-group--finance .placement-grid:has(> :nth-child(16):last-child) > :nth-child(n + 13) {
+  /* Balance seven quant placements as 3 / 2 / 2. */
+  .placement-group--trading .placement-grid:has(> :nth-child(7):last-child) > :nth-child(n + 4) {
     --placements-per-row: 2;
   }
 }
@@ -169,8 +191,29 @@
   .placement-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .placement-panel .placement-grid { --placements-per-row: 4; }
 
-  .placement-panel :is([data-employer="apple"], [data-employer="aws"], [data-employer="draftkings"]) {
+  /* Compact marks need less horizontal room between full-width wordmarks. */
+  .placement-panel :is([data-employer="apple"], [data-employer="aws"], [data-employer="stripe"], [data-employer="wells-fargo"]) {
     flex-basis: calc(75% / var(--placements-per-row));
+  }
+
+  .placement-panel [data-employer="federal-reserve"] {
+    flex-basis: calc(62.5% / var(--placements-per-row));
+  }
+
+  .placement-group--trading .placement-grid:has(> :nth-child(7):last-child) > :nth-child(-n + 3) {
+    flex-basis: var(--quant-cell-width, 28%);
+  }
+
+  .placement-group--trading .placement-grid:has(> :nth-child(7):last-child) > :nth-child(n + 4) {
+    flex-basis: var(--quant-cell-width, 23.5%);
+  }
+
+  .placement-group--trading [data-employer="imc"] {
+    --quant-cell-width: 26%;
+  }
+
+  .placement-group--trading [data-employer="point72"] {
+    --quant-cell-width: 21.5%;
   }
 
   .placement-panel [data-employer="citadel"] {
@@ -178,50 +221,70 @@
   }
 }
 
+@media (48rem <= width < 64rem) {
+  /* Balance seventeen technology placements as 4 / 4 / 3 / 3 / 3. */
+  .placement-group--technology .placement-grid:has(> :nth-child(17):last-child) > :nth-child(n + 9) {
+    --placements-per-row: 3;
+  }
+}
+
 @media (min-width: 64rem) {
   .placement-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+  .placement-panel [data-employer="databricks"] .placement-grid__logo {
+    max-width: 10.125rem;
+  }
 
   .placement-group--trading .placement-grid {
     max-width: 53rem;
     margin-inline: auto;
   }
 
-  .placement-group--trading [data-employer="point72"] {
-    flex-basis: 22.5%;
-  }
-
-  .placement-group--trading [data-employer="rbc"] {
-    flex-basis: 20%;
+  .placement-group--finance [data-employer="rbc"] {
+    flex-basis: calc(87.5% / var(--placements-per-row));
   }
 
   .placement-panel :is(.placement-group--technology, .placement-group--finance) .placement-grid {
     --placements-per-row: 5;
   }
+}
 
-  /* The 16-employer grid uses a six-logo middle row. */
-  .placement-group--finance .placement-grid:has(> :nth-child(16):last-child) {
-    > :nth-child(n + 6):nth-child(-n + 11) {
-      --placements-per-row: 6;
-    }
+@media (64rem <= width < 72rem) {
+  /* Keep laptop rows balanced without squeezing the longest wordmarks. */
+  .placement-group--technology .placement-grid:has(> :nth-child(17):last-child) > :nth-child(n + 6),
+  .placement-group--finance .placement-grid:has(> :nth-child(23):last-child) > :nth-child(n + 16) {
+    --placements-per-row: 4;
+  }
+}
 
-    /* A compact seal needs less width than the surrounding wordmarks. */
-    &:has(> [data-employer="federal-reserve"]:nth-child(n + 6):nth-child(-n + 11)) {
-      > :nth-child(n + 6):nth-child(-n + 11) {
-        flex-basis: 18%;
-      }
-
-      > [data-employer="federal-reserve"]:nth-child(n + 6):nth-child(-n + 11) {
-        flex-basis: 10%;
-        padding-inline: 0.25rem;
-      }
-    }
+@media (min-width: 72rem) {
+  .placement-panel :is(.placement-group--technology, .placement-group--finance) .placement-grid {
+    --placements-per-row: 6;
   }
 
-  .placement-panel [data-employer="bmo-capital-markets"] {
-    padding-inline: 0.375rem;
+  /* Give the lead row five slots and use six for the following rows. */
+  .placement-group--technology .placement-grid:has(> :nth-child(17):last-child) > :nth-child(-n + 5),
+  .placement-group--finance .placement-grid:has(> :nth-child(23):last-child) > :nth-child(-n + 5) {
+    --placements-per-row: 5;
   }
 
-  .placement-panel [data-employer="bmo-capital-markets"] .placement-grid__logo {
-    max-width: 10.75rem;
+  .placement-panel [data-employer="apple"] {
+    flex-basis: calc(55% / var(--placements-per-row));
+  }
+
+  .placement-panel [data-employer="wells-fargo"] {
+    flex-basis: calc(60% / var(--placements-per-row));
+  }
+
+  .placement-panel [data-employer="uber"] {
+    flex-basis: calc(85% / var(--placements-per-row));
+  }
+
+  .placement-panel [data-employer="goldman-sachs"] {
+    flex-basis: calc(90% / var(--placements-per-row));
+  }
+
+  .placement-panel [data-employer="raymond-james"] {
+    padding-inline: 0.5rem;
   }
 }

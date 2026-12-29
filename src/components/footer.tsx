@@ -46,7 +46,7 @@ return (
                 heading: 'Explore',
                 links: [
                   { label: 'Research', href: '/our-work' },
-                  { label: 'Placements', href: '/#placements' },
+                  { label: 'Career Outcomes', href: '/#placements' },
                 ],
               },
             ].map((col) => (

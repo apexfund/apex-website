@@ -242,8 +242,8 @@ const JoinUs = ({ placements = defaultPlacements }: { placements?: Placement[] }
             ))}
           </div>
           <div>
-            <p style={{ fontSize: 13, color: '#9CA3AF', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, margin: '0 0 32px 0' }}>Where our members have gone</p>
-            <PlacementGrid placements={placements} />
+            <h3 id="join-placements-heading" style={{ fontSize: 13, color: '#24536c', letterSpacing: '0.1em', textTransform: 'uppercase', fontWeight: 600, margin: '0 0 32px 0' }}>Career Outcomes</h3>
+            <PlacementGrid placements={placements} labelledBy="join-placements-heading" />
           </div>
         </div>
       </section>

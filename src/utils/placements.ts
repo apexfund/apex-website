@@ -1,4 +1,4 @@
-import { placementCatalog } from '../../convex/placementCatalog'
+import { placementCatalog, unselectedPlacements } from '../../convex/placementCatalog'
 
 export type Placement = {
   _id: string
@@ -16,7 +16,6 @@ export const defaultPlacements: Placement[] = placementCatalog.map(({ key, name 
   asset: key,
 }))
 
-
 const legacyStorageIds = new Set(
   placementCatalog.flatMap(({ previousStorageId }) => previousStorageId ? [previousStorageId] : [])
 )
@@ -25,11 +24,21 @@ function normalizeName(name: string) {
   return name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
 }
 
-/** Use the curated roster while Convex still serves the legacy catalog. */
+const unselectedKeys = new Set(unselectedPlacements.map(({ key }) => key))
+const unselectedStorageIds = new Set(unselectedPlacements.map(({ previousStorageId }) => previousStorageId))
+const unselectedNames = new Set(unselectedPlacements.map(({ name }) => normalizeName(name)))
+
+/** Show the selected roster while keeping the excluded employers in the admin records. */
 export function resolvePublicPlacements(placements: Placement[] | undefined): Placement[] {
   if (!placements) return defaultPlacements
-  if (placements.some(({ catalogKey }) => catalogKey)) return placements
-  if (!placements.some(({ storageId }) => storageId && legacyStorageIds.has(storageId))) return placements
+  const visiblePlacements = placements.filter(({ catalogKey, asset, storageId, name }) =>
+    !unselectedKeys.has(catalogKey ?? asset ?? '') &&
+    (!storageId || !unselectedStorageIds.has(storageId)) &&
+    !unselectedNames.has(normalizeName(name))
+  )
+
+  if (visiblePlacements.some(({ catalogKey }) => catalogKey)) return visiblePlacements
+  if (!visiblePlacements.some(({ storageId }) => storageId && legacyStorageIds.has(storageId))) return visiblePlacements
 
   const matched = new Set<string>()
   const curated: Placement[] = []
@@ -38,9 +47,9 @@ export function resolvePublicPlacements(placements: Placement[] | undefined): Pl
     const names = [entry.name, ...(entry.previousNames ?? [])].map(normalizeName)
     const hasCatalogName = ({ name }: Placement) => names.includes(normalizeName(name))
     const original = entry.previousStorageId
-      ? placements.find(({ storageId }) => storageId === entry.previousStorageId)
+      ? visiblePlacements.find(({ storageId }) => storageId === entry.previousStorageId)
       : undefined
-    const placement = original ?? placements.find(row =>
+    const placement = original ?? visiblePlacements.find(row =>
       !matched.has(row._id) && !legacyStorageIds.has(row.storageId ?? '') && hasCatalogName(row)
     )
 
@@ -57,5 +66,5 @@ export function resolvePublicPlacements(placements: Placement[] | undefined): Pl
     }
   }
 
-  return [...curated, ...placements.filter(({ _id }) => !matched.has(_id))]
+  return [...curated, ...visiblePlacements.filter(({ _id }) => !matched.has(_id))]
 }

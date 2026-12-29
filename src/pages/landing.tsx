@@ -152,9 +152,9 @@ const Landing = ({ placements = defaultPlacements, sponsors = [] }: { placements
 
         <section id="placements" className="placements-section max-w-7xl mx-auto px-6 sm:px-8" aria-labelledby="placements-heading">
           <div className="section-inner">
-            <h2 id="placements-heading">Member Placements</h2>
+            <h2 id="placements-heading">Career Outcomes</h2>
             <p className="placements-section__intro">
-              Our members have secured positions at top firms across industries, a testament to the skills gained through Apex.
+              Our members have received offers from top firms across industries, a testament to the skills gained through Apex.
             </p>
             <GroupedPlacementGrid placements={placements} />
           </div>
