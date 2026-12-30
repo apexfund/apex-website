@@ -1,15 +1,8 @@
-import { query, mutation, internalMutation, type MutationCtx } from './_generated/server'
+import { query, mutation, internalMutation } from './_generated/server'
 import { v } from 'convex/values'
+import { requireAdminSession } from './adminAuth'
 import { fileUrl } from './storageUrl'
 import { getPlacementArtwork, placementCatalog } from './placementCatalog'
-
-async function requireAdminSession(ctx: MutationCtx, token: string) {
-  const session = await ctx.db
-    .query('adminSessions')
-    .withIndex('by_token', q => q.eq('token', token))
-    .first()
-  if (!session) throw new Error('Unauthorized: invalid or expired session')
-}
 
 /**
  * Return a short-lived URL that the admin client POSTs the logo file to.
@@ -136,6 +129,8 @@ export const refreshCatalog = internalMutation({
   returns: v.object({ added: v.number(), updated: v.number(), retained: v.number() }),
   handler: async (ctx, { dryRun }) => {
     const rows = (await ctx.db.query('placements').collect()).sort((a, b) => a.order - b.order)
+    const initialImport = !rows.some(row => row.catalogKey)
+    let nextOrder = (rows[rows.length - 1]?.order ?? -1) + 1
     const normalize = (name: string) => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
     const matches = new Set<string>()
     const plan = placementCatalog.map((entry, order) => {
@@ -153,22 +148,25 @@ export const refreshCatalog = internalMutation({
 
     for (const { entry, order, row } of plan) {
       if (!row) {
-        await ctx.db.insert('placements', { name: entry.name, catalogKey: entry.key, order })
-      } else if (row.catalogKey) {
-        await ctx.db.patch('placements', row._id, { order })
-      } else {
-        // Keep the old file in storage during rollout. The catalog keeps its original storage ID.
-        await ctx.db.patch('placements', row._id, {
+        await ctx.db.insert('placements', {
           name: entry.name,
           catalogKey: entry.key,
-          storageId: undefined,
-          order,
+          order: initialImport ? order : nextOrder++,
+        })
+      } else if (row.catalogKey !== entry.key) {
+        const isLegacyArtwork = row.storageId !== undefined && row.storageId === entry.previousStorageId
+        await ctx.db.patch('placements', row._id, {
+          catalogKey: entry.key,
+          ...(initialImport ? { name: entry.name, order } : {}),
+          ...(isLegacyArtwork ? { storageId: undefined } : {}),
         })
       }
     }
 
-    for (const [index, row] of retained.entries()) {
-      await ctx.db.patch('placements', row._id, { order: plan.length + index })
+    if (initialImport) {
+      for (const [index, row] of retained.entries()) {
+        await ctx.db.patch('placements', row._id, { order: plan.length + index })
+      }
     }
     return { added, updated, retained: retained.length }
   },

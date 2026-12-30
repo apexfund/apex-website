@@ -15,7 +15,13 @@ export default defineSchema({
   adminSessions: defineTable({
     token: v.string(),
     createdAt: v.number(),
+    version: v.optional(v.string()),
   }).index('by_token', ['token']),
+
+  adminLoginLimits: defineTable({
+    windowStartedAt: v.number(),
+    failedAttempts: v.number(),
+  }),
 
   placements: defineTable({
     name: v.string(),

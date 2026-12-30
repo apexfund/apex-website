@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../convex/_generated/api'
+import { hasInvestmentTeam, teamNames } from '../../convex/teamNames'
 import type { Id } from '../../convex/_generated/dataModel'
 import { resizeImage } from '../lib/imageResize'
 
@@ -24,8 +25,6 @@ const inputStyle: React.CSSProperties = {
   width: '100%', padding: '10px 12px', border: '1px solid rgba(0,0,0,0.12)',
   fontSize: 14, outline: 'none', boxSizing: 'border-box', backgroundColor: '#fff',
 }
-
-const TEAM_OPTIONS = ['Quantitative Team', 'Fundamental Team']
 
 /** Ensures a URL is absolute so it isn't treated as a same-origin path. */
 function normalizeUrl(url: string): string | undefined {
@@ -107,6 +106,10 @@ export default function TeamManager({ sessionToken }: { sessionToken: string }) 
       setError('Name and role are required.')
       return
     }
+    if (!form.execBoard && !hasInvestmentTeam(form.team)) {
+      setError('Choose an investment team for this member.')
+      return
+    }
     setSaving(true)
     setError(null)
     try {
@@ -183,7 +186,7 @@ export default function TeamManager({ sessionToken }: { sessionToken: string }) 
                 <label style={labelStyle}>Team</label>
                 <select value={form.team} onChange={e => setForm(f => ({ ...f, team: e.target.value }))} style={{ ...inputStyle, cursor: 'pointer' }}>
                   <option value="">— None —</option>
-                  {TEAM_OPTIONS.map(t => <option key={t} value={t}>{t}</option>)}
+                  {teamNames.map(team => <option key={team} value={team}>{team}</option>)}
                 </select>
               </div>
               <div style={{ display: 'flex', alignItems: 'flex-end', paddingBottom: 2 }}>
@@ -231,6 +234,9 @@ export default function TeamManager({ sessionToken }: { sessionToken: string }) 
                 <p style={{ fontSize: 11, color: '#9CA3AF', margin: '2px 0 0 0' }}>
                   {m.execBoard ? 'Executive Board' : m.team}
                 </p>
+              )}
+              {!m.execBoard && !hasInvestmentTeam(m.team) && (
+                <p style={{ fontSize: 12, color: '#92400E', margin: '4px 0 0' }}>Choose a team to show this member publicly.</p>
               )}
               {m.linkedIn && <a href={normalizeUrl(m.linkedIn)} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: '#9CA3AF', textDecoration: 'none' }}>LinkedIn →</a>}
             </div>

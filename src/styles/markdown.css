@@ -1,76 +1,43 @@
-/* Scoped overrides for markdown content */
-.markdown-content .prose ul,
-.markdown-content .prose ol {
-    margin: revert;
-    padding: revert;
+.article-page {
+    background-color: #fff;
+    background-image: radial-gradient(circle, #d8e8ef 1.5px, transparent 1.5px);
+    background-size: 36px 36px;
 }
 
-.markdown-content .prose li {
-    margin: revert;
-    padding: revert;
+.article-page__main { max-width: 860px; margin: 0 auto; padding: 48px 24px; }
+.article-status { min-height: 100vh; display: grid; place-content: center; gap: 12px; text-align: center; }
+.article-status a, .markdown-content a { color: #24536c; text-decoration: underline; }
+
+.markdown-content {
+    overflow-wrap: anywhere;
+    padding: clamp(20px, 5vw, 40px);
+    border-radius: 6px;
+    box-shadow: 0 1px 3px #00000014;
+    background: #fff;
+    color: #24292f;
+    line-height: 1.65;
 }
 
-.markdown-content .prose p {
-    margin: revert;
+.markdown-content :is(h1, h2, h3, h4, h5, h6) {
+    margin: 1.3em 0 .5em;
+    font-weight: 650;
+    line-height: 1.25;
 }
 
-/* Scoped reset for heading styles */
-.markdown-content .prose h1,
-.markdown-content .prose h2,
-.markdown-content .prose h3,
-.markdown-content .prose h4,
-.markdown-content .prose h5,
-.markdown-content .prose h6 {
-    margin: revert;
-    font-size: revert;
-    font-weight: revert;
-    line-height: revert;
-}
-
-/* Explicitly set heading sizes */
-.markdown-content .prose h1 {
-    font-size: 2em;
-    font-weight: bold;
-    margin: 0.67em 0;
-}
-
-.markdown-content .prose h2 {
-    font-size: 1.5em;
-    font-weight: bold;
-    margin: 0.83em 0;
-}
-
-.markdown-content .prose h3 {
-    font-size: 1.17em;
-    font-weight: bold;
-    margin: 1em 0;
-}
-
-.markdown-content .prose h4 {
-    font-size: 1em;
-    font-weight: bold;
-    margin: 1.33em 0;
-}
-
-.markdown-content .prose h5 {
-    font-size: 0.83em;
-    font-weight: bold;
-    margin: 1.67em 0;
-}
-
-.markdown-content .prose h6 {
-    font-size: 0.67em;
-    font-weight: bold;
-    margin: 2.33em 0;
-}
-
-/* Scoped list styles */
-.markdown-content .prose ul {
-    list-style-type: disc;
-    padding-left: 1.5em;
-}
-
-.markdown-content .prose ol {
-    list-style-type: decimal;
-    padding-left: 1.5em;
-}
+.markdown-content h1 { font-size: 2em; }
+.markdown-content h2 { font-size: 1.5em; }
+.markdown-content h3 { font-size: 1.25em; }
+.markdown-content :is(p, ul, ol, blockquote, pre, table, hr) { margin: 0 0 1em; }
+.markdown-content > :first-child { margin-top: 0; }
+.markdown-content > :last-child { margin-bottom: 0; }
+.markdown-content ul { list-style: disc; padding-inline-start: 1.5em; }
+.markdown-content ol { list-style: decimal; padding-inline-start: 1.5em; }
+.markdown-content li > :is(ul, ol) { margin-bottom: 0; }
+.markdown-content img { display: inline-block; max-width: 100%; height: auto; }
+.markdown-content blockquote { border-inline-start: 3px solid #d8e8ef; padding-inline-start: 1em; }
+.markdown-content :is(pre, code) { background: #f4f6f8; border-radius: 4px; }
+.markdown-content pre { padding: 16px; overflow: auto; }
+.markdown-content :not(pre) > code { padding: .15em .35em; }
+.markdown-content table { display: block; max-width: 100%; overflow-x: auto; border-collapse: collapse; }
+.markdown-content :is(th, td) { padding: .35em .75em; border: 1px solid #dce2e8; }
+.markdown-content th { background: #f4f6f8; }

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { getPlacementArtwork, getPlacementGroup, type PlacementGroup } from '../../convex/placementCatalog'
 import type { Placement } from '../utils/placements'
+import { siteAssetUrl } from '../utils/siteAssetUrl'
 import '../styles/placements.css'
 
 const emptyLabel = 'Member outcomes will appear here soon.'
@@ -26,7 +27,7 @@ function PlacementMark({ name, src }: {
   return (
     <img
       className="placement-grid__logo"
-      src={src}
+      src={siteAssetUrl(src)}
       alt={name}
       title={name}
       loading="lazy"

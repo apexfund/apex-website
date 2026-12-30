@@ -3,6 +3,7 @@ import { useQuery, useMutation } from 'convex/react'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import { resizeImage } from '../lib/imageResize'
+import { siteAssetUrl } from '../utils/siteAssetUrl'
 
 // Logos never render larger than ~130px tall on the public site; cap the
 // stored file well above that (with retina headroom) instead of serving
@@ -266,7 +267,7 @@ export default function LogoManager({
               title="Drag to reorder · Click to replace image"
               style={{ height: 72, display: 'flex', alignItems: 'center', justifyContent: 'center', background: p.asset ? '#f6f8fb' : 'linear-gradient(135deg, #1B5470, #3E8DAA)', borderRadius: 6, position: 'relative', cursor: 'grab' }}
             >
-              {p.url && <img src={p.url} alt={p.name} draggable={false} style={{ maxHeight: 44, maxWidth: '80%', objectFit: 'contain', opacity: replacingId === p._id ? 0.3 : 1 }} />}
+              {p.url && <img src={siteAssetUrl(p.url)} alt={p.name} draggable={false} style={{ maxHeight: 44, maxWidth: '80%', objectFit: 'contain', opacity: replacingId === p._id ? 0.3 : 1 }} />}
               {p.asset && !p.url && <span style={{ fontFamily: SERIF, color: TEXT }}>{p.name}</span>}
               <span style={{ position: 'absolute', top: 6, left: 8, fontSize: 11, color: p.asset ? TEXT : 'rgba(255,255,255,0.6)', fontWeight: 600 }}>#{i + 1}</span>
               <span style={{ position: 'absolute', top: 6, right: 8, fontSize: 13, color: p.asset ? TEXT : 'rgba(255,255,255,0.55)', lineHeight: 1 }}>⠿</span>

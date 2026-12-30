@@ -1,13 +1,11 @@
-import { query, mutation, type MutationCtx } from './_generated/server'
+import { query, mutation } from './_generated/server'
 import { v } from 'convex/values'
+import { requireAdminSession } from './adminAuth'
 import { fileUrl } from './storageUrl'
+import { hasInvestmentTeam } from './teamNames'
 
-async function requireAdminSession(ctx: MutationCtx, token: string) {
-  const session = await ctx.db
-    .query('adminSessions')
-    .withIndex('by_token', q => q.eq('token', token))
-    .first()
-  if (!session) throw new Error('Unauthorized: invalid or expired session')
+function requireTeamAssignment(team: string | undefined, execBoard: boolean | undefined) {
+  if (!execBoard && !hasInvestmentTeam(team)) throw new Error('Choose an investment team for this member.')
 }
 
 /**
@@ -36,6 +34,7 @@ export const create = mutation({
   returns: v.id('teamMembers'),
   handler: async (ctx, { sessionToken, name, role, team, execBoard, linkedIn, storageId }) => {
     await requireAdminSession(ctx, sessionToken)
+    requireTeamAssignment(team, execBoard)
     return await ctx.db.insert('teamMembers', {
       name,
       role,
@@ -96,6 +95,7 @@ export const update = mutation({
   returns: v.null(),
   handler: async (ctx, { sessionToken, id, name, role, team, execBoard, linkedIn, storageId }) => {
     await requireAdminSession(ctx, sessionToken)
+    requireTeamAssignment(team, execBoard)
     const doc = await ctx.db.get(id)
     if (!doc) throw new Error('Team member not found')
     await ctx.db.patch(id, {

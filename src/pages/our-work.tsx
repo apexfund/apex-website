@@ -1,10 +1,10 @@
-import React, { useState } from 'react'
+import { useState } from 'react'
+import type { FunctionReturnType } from 'convex/server'
 import PostCard from '../components/PostCard'
 import Header from '../components/header'
 import Footer from '../components/footer'
 import { useQuery } from 'convex/react'
 import { api } from '../../convex/_generated/api'
-import type { PostMeta } from '../utils/posts'
 import ConvexErrorBoundary from '../components/ConvexErrorBoundary'
 
 const HERO_GRADIENT = 'linear-gradient(145deg, #1B5470 0%, #2B7291 30%, #3E8DAA 65%, #6BAABF 100%)'
@@ -131,38 +131,13 @@ function WorkGraphic() {
   )
 }
 
-function useOptionalQuery(query: any) {
-  const hasConvex = !!import.meta.env.VITE_CONVEX_URL
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  return hasConvex ? useQuery(query) : undefined
-}
-
-function OurWork({ articles }: { articles?: any[] }) {
+function OurWork({ articles, unavailable = false }: { articles?: FunctionReturnType<typeof api.articles.list>, unavailable?: boolean }) {
   const [search, setSearch] = useState('')
-  const isLoading = articles === undefined
-  const safeArticles = articles ?? []
-
-  const posts: { meta: PostMeta }[] = safeArticles.map((a: any) => ({
-    meta: {
-      title: a.title,
-      date: a.date,
-      category: a.category,
-      description: a.description,
-      slug: a.slug,
-    },
-  }))
-
   const q = search.trim().toLowerCase()
-  const visible = posts
-    .filter(({ meta }) => {
-      if (!q) return true
-      return (
-        meta.title.toLowerCase().includes(q) ||
-        (meta.description ?? '').toLowerCase().includes(q) ||
-        (meta.category ?? '').toLowerCase().includes(q)
-      )
-    })
-    .sort((a, b) => new Date(b.meta.date).getTime() - new Date(a.meta.date).getTime())
+  const visible = (articles ?? []).filter(({ title, description, category }) => (
+    !q || title.toLowerCase().includes(q) ||
+    (description ?? '').toLowerCase().includes(q) || (category ?? '').toLowerCase().includes(q)
+  ))
 
   return (
     <div style={{ minHeight: '100vh', paddingTop: 72 }}>
@@ -233,9 +208,9 @@ function OurWork({ articles }: { articles?: any[] }) {
       <div style={{ backgroundColor: '#fff', minHeight: '50vh' }}>
         <div className="max-w-7xl mx-auto px-6 sm:px-8" style={{ paddingTop: 80, paddingBottom: 96 }}>
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-            <div style={{ width: '100%', maxWidth: 720, marginBottom: 40 }}>
+            {articles && <div style={{ width: '100%', maxWidth: 720, marginBottom: 40 }}>
               <span style={{ color: ACCENT, fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase', display: 'block', marginBottom: 20 }}>
-                {isLoading ? 'Loading…' : `${visible.length} ${visible.length === 1 ? 'Article' : 'Articles'}`}
+                {`${visible.length} ${visible.length === 1 ? 'Article' : 'Articles'}`}
               </span>
 
               <div style={{ position: 'relative' }}>
@@ -283,22 +258,19 @@ function OurWork({ articles }: { articles?: any[] }) {
                   </button>
                 )}
               </div>
-            </div>
+            </div>}
 
             <div style={{ width: '100%', maxWidth: 720 }}>
-              {isLoading ? (
-                <div style={{ padding: '48px 0', textAlign: 'center', color: '#9CA3AF', fontSize: 15 }}>Loading articles…</div>
+              {unavailable ? (
+                <p role="status" style={{ padding: '48px 0', textAlign: 'center', color: '#536173' }}>Articles are currently unavailable.</p>
+              ) : articles === undefined ? (
+                <p role="status" style={{ padding: '48px 0', textAlign: 'center', color: '#536173' }}>Loading articles…</p>
               ) : visible.length === 0 ? (
                 <div style={{ padding: '48px 0', textAlign: 'center', color: '#9CA3AF', fontSize: 15 }}>
                   {search ? `No articles match “${search}”.` : 'No articles yet.'}
                 </div>
               ) : (
-                visible.map((post, idx) => (
-                  <React.Fragment key={post.meta.slug}>
-                    {idx !== 0 && <div style={{ height: 0 }} />}
-                    <PostCard meta={post.meta} />
-                  </React.Fragment>
-                ))
+                visible.map(article => <PostCard key={article._id} meta={article} />)
               )}
             </div>
           </div>
@@ -311,10 +283,11 @@ function OurWork({ articles }: { articles?: any[] }) {
 }
 
 function OurWorkData() {
-  const articles = useOptionalQuery(api.articles.list)
-  return <OurWork articles={articles as any[]} />
+  const articles = useQuery(api.articles.list)
+  return <OurWork articles={articles} />
 }
 
 export default function OurWorkPage() {
-  return <ConvexErrorBoundary fallback={<OurWork articles={[]} />}><OurWorkData /></ConvexErrorBoundary>
+  if (!import.meta.env.VITE_CONVEX_URL) return <OurWork unavailable />
+  return <ConvexErrorBoundary fallback={<OurWork unavailable />}><OurWorkData /></ConvexErrorBoundary>
 }

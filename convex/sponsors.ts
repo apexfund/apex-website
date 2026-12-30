@@ -1,14 +1,7 @@
-import { query, mutation, type MutationCtx } from './_generated/server'
+import { query, mutation } from './_generated/server'
 import { v } from 'convex/values'
+import { requireAdminSession } from './adminAuth'
 import { fileUrl } from './storageUrl'
-
-async function requireAdminSession(ctx: MutationCtx, token: string) {
-  const session = await ctx.db
-    .query('adminSessions')
-    .withIndex('by_token', q => q.eq('token', token))
-    .first()
-  if (!session) throw new Error('Unauthorized: invalid or expired session')
-}
 
 export const generateUploadUrl = mutation({
   args: { sessionToken: v.string() },

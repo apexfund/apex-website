@@ -1,22 +1,21 @@
-import { useParams, Navigate } from 'react-router-dom';
-import MarkdownPreview from '@uiw/react-markdown-preview';
+import { useParams, Navigate, Link } from 'react-router-dom';
 import { useEffect } from 'react';
 import { useQuery } from 'convex/react';
 import { api } from '../../convex/_generated/api';
 import logo from '../assets/logo.png';
-import PlusBackground from '../components/PlusBackground';
+import ArticleContent from '../components/ArticleContent';
+import ConvexErrorBoundary from '../components/ConvexErrorBoundary';
 
 function ArticleLayout({ content }: { content: string }) {
   return (
-    <div style={{ position: 'relative', minHeight: '100vh', backgroundColor: '#ffffff', paddingTop: 72 }}>
-      <PlusBackground />
+    <div className="article-page" style={{ position: 'relative', minHeight: '100vh', paddingTop: 72 }}>
       <div style={{ position: 'relative', zIndex: 1 }}>
         <header style={{ backgroundColor: '#ffffff', borderBottom: '1px solid #e5e5e5' }}>
           <div style={{ maxWidth: '1280px', margin: '0 auto', padding: '0 32px' }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '128px', paddingTop: '24px', paddingBottom: '16px' }}>
               <img src={logo} alt="Apex Fund Logo" style={{ maxWidth: '220px', width: 'auto', marginLeft: '20px', marginTop: '12px' }} />
-              <button
-                onClick={() => window.close()}
+              <Link
+                to="/our-work"
                 style={{
                   marginRight: '20px',
                   marginTop: '12px',
@@ -34,32 +33,35 @@ function ArticleLayout({ content }: { content: string }) {
                   transition: 'color 0.2s, border-color 0.2s',
                 }}
                 onMouseEnter={e => {
-                  (e.currentTarget as HTMLButtonElement).style.color = '#96BFCF';
-                  (e.currentTarget as HTMLButtonElement).style.borderBottomColor = '#96BFCF';
+                  e.currentTarget.style.color = '#96BFCF';
+                  e.currentTarget.style.borderBottomColor = '#96BFCF';
                 }}
                 onMouseLeave={e => {
-                  (e.currentTarget as HTMLButtonElement).style.color = '#121212';
-                  (e.currentTarget as HTMLButtonElement).style.borderBottomColor = 'transparent';
+                  e.currentTarget.style.color = '#121212';
+                  e.currentTarget.style.borderBottomColor = 'transparent';
                 }}
               >
                 <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
                   <path d="M10 3L5 8L10 13" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
                 </svg>
                 Back to Our Work
-              </button>
+              </Link>
             </div>
           </div>
         </header>
 
-        <div style={{ maxWidth: '860px', margin: '0 auto', padding: '48px 24px' }}>
-          <MarkdownPreview
-            source={content}
-            wrapperElement={{ 'data-color-mode': 'light' }}
-            style={{ backgroundColor: '#ffffff', padding: '40px', borderRadius: '6px', boxShadow: '0 1px 3px rgba(0,0,0,0.08)' }}
-          />
-        </div>
+        <main className="article-page__main"><ArticleContent content={content} /></main>
       </div>
     </div>
+  );
+}
+
+function ArticleStatus({ message, loading = false }: { message: string, loading?: boolean }) {
+  return (
+    <main className="article-status">
+      <p role="status">{message}</p>
+      {!loading && <Link to="/our-work">Back to Our Work</Link>}
+    </main>
   );
 }
 
@@ -67,10 +69,10 @@ function ConvexArticlePage({ slug }: { slug: string }) {
   const article = useQuery(api.articles.getBySlug, { slug });
 
   if (article === undefined) {
-    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF' }}>Loading…</div>;
+    return <ArticleStatus message="Loading article…" loading />;
   }
   if (!article) {
-    return <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF' }}>Post not found.</div>;
+    return <ArticleStatus message="Article not found." />;
   }
 
   return <ArticleLayout content={article.content} />;
@@ -86,6 +88,8 @@ export default function MarkdownPage() {
   }, []);
 
   if (!slug) return <Navigate to="/our-work" replace />;
+  const unavailable = <ArticleStatus message="This article is currently unavailable." />;
+  if (!import.meta.env.VITE_CONVEX_URL) return unavailable;
 
-  return <ConvexArticlePage slug={slug} />;
+  return <ConvexErrorBoundary key={slug} fallback={unavailable}><ConvexArticlePage slug={slug} /></ConvexErrorBoundary>;
 }

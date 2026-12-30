@@ -8,6 +8,7 @@ import Footer from "../components/footer";
 import { GroupedPlacementGrid } from "../components/PlacementGrid";
 import { defaultPlacements, resolvePublicPlacements, type Placement } from "../utils/placements";
 import RandomWalks from "../components/RandomWalks";
+import { siteAssetUrl } from "../utils/siteAssetUrl";
 
 /* ─── tokens ─────────────────────────────────────────────── */
 const STRIP      = '#96BFCF'
@@ -193,7 +194,7 @@ const Landing = ({ placements = defaultPlacements, sponsors = defaultSponsors }:
                         : 'flex min-h-14 w-56 max-w-full items-center justify-center rounded-lg bg-white px-4 py-3'}
                     >
                       {artwork
-                        ? <img src={artwork} alt={soleSponsor ? '' : name} className="block h-8 w-full object-contain" loading="lazy" decoding="async" />
+                        ? <img src={siteAssetUrl(artwork)} alt={soleSponsor ? '' : name} className="block h-8 w-full object-contain" loading="lazy" decoding="async" />
                         : <span className="text-center text-sm font-medium text-[#1a4a60]">{name}</span>}
                     </li>
                   )
