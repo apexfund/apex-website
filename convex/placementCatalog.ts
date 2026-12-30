@@ -12,6 +12,7 @@ type PlacementCatalogEntry = {
 export const placementCatalog: readonly PlacementCatalogEntry[] = [
   { key: 'citadel', group: 'trading', name: 'Citadel', previousStorageId: 'kg21vg0wj3zja0dyrk916jn57x8afpp1' },
   { key: 'two-sigma', group: 'trading', name: 'Two Sigma' },
+  { key: 'susquehanna', group: 'trading', name: 'Susquehanna International Group', previousNames: ['Susquehanna', 'SIG', 'Susquehanna International Group, LLP'] },
   { key: 'imc', group: 'trading', name: 'IMC', previousStorageId: 'kg2912bg0hgvhxp8kw6rdvjy558af8g6', previousNames: ['IMC Trading'] },
 
   { key: 'point72', group: 'trading', name: 'Point72', previousStorageId: 'kg298d3rj5r9nr34pf4am7c3xs8aetah' },

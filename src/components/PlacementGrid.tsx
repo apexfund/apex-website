@@ -3,7 +3,7 @@ import { getPlacementArtwork, getPlacementGroup, type PlacementGroup } from '../
 import type { Placement } from '../utils/placements'
 import '../styles/placements.css'
 
-const emptyLabel = 'Career outcomes will appear here soon.'
+const emptyLabel = 'Member outcomes will appear here soon.'
 
 const groupLabels = {
   finance: 'Traditional Finance',

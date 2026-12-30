@@ -5,7 +5,6 @@ import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import Header from "../components/header";
 import Footer from "../components/footer";
-import LogoShowcase from "../components/LogoShowcase";
 import { GroupedPlacementGrid } from "../components/PlacementGrid";
 import { defaultPlacements, resolvePublicPlacements, type Placement } from "../utils/placements";
 import RandomWalks from "../components/RandomWalks";
@@ -22,8 +21,18 @@ const HERO_GRADIENT = 'linear-gradient(145deg, #1B5470 0%, #2B7291 30%, #3E8DAA 
 /* ─── Shared sub-components ─────────────────────────────── */
 
 /* ─── Landing page ─────────────────────────────────────── */
-type Logo = { _id: string; name: string; url: string | null }
-const Landing = ({ placements = defaultPlacements, sponsors = [] }: { placements?: Placement[], sponsors?: Logo[] }) => {
+type Sponsor = { _id: string; name: string; url: string | null; storageId?: string }
+
+const susquehannaSponsor = {
+  _id: 'susquehanna',
+  name: 'Susquehanna International Group',
+  url: '/sponsors/susquehanna-white.svg',
+} satisfies Sponsor
+const defaultSponsors = [susquehannaSponsor]
+const legacySusquehannaLogo = 'kg2axhmsaf1m7r4anfhg2ez3rh8afp63'
+
+const Landing = ({ placements = defaultPlacements, sponsors = defaultSponsors }: { placements?: Placement[], sponsors?: Sponsor[] }) => {
+  const soleSponsor = sponsors.length === 1 ? sponsors[0] : undefined
   const [animatedNumber, setAnimatedNumber] = useState(0)
 
   useEffect(() => {
@@ -152,31 +161,47 @@ const Landing = ({ placements = defaultPlacements, sponsors = [] }: { placements
 
         <section id="placements" className="placements-section max-w-7xl mx-auto px-6 sm:px-8" aria-labelledby="placements-heading">
           <div className="section-inner">
-            <h2 id="placements-heading">Career Outcomes</h2>
+            <h2 id="placements-heading">Member Outcomes</h2>
             <p className="placements-section__intro">
-              Our members have received offers from top firms across industries, a testament to the skills gained through Apex.
+              Our members have received offers for roles at top firms across industries, a testament to the skills gained through Apex.
             </p>
             <GroupedPlacementGrid placements={placements} />
           </div>
         </section>
 
-        {/* Sponsorships */}
-        <section id="sponsorships" className="max-w-7xl mx-auto px-6 sm:px-8" style={{ paddingTop: 64, paddingBottom: 64 }}>
-          <div className="section-inner">
-            <div style={{ marginBottom: 20 }}>
-              <span style={{ color: 'rgba(220,240,250,0.75)', fontSize: 11, fontWeight: 600, letterSpacing: '0.14em', textTransform: 'uppercase' }}>Partners</span>
+        {sponsors.length > 0 && (
+          <section id="sponsorships" className="max-w-7xl mx-auto px-6 pb-11 sm:px-8 sm:pb-14" aria-labelledby="sponsorships-heading">
+            <div className="section-inner flex flex-col items-start gap-5 rounded-lg bg-[#1a4a60]/55 p-5 sm:p-6 md:flex-row md:items-center md:gap-10">
+              <div className="max-w-lg">
+                <h2 id="sponsorships-heading" className="mb-2 text-2xl leading-tight text-[#f3faff] sm:text-[1.75rem]" style={{ fontFamily: SERIF }}>
+                  {soleSponsor ? 'Our Sponsor' : 'Our Sponsors'}
+                </h2>
+                <p className="m-0 text-sm leading-relaxed text-white sm:text-base">
+                  We’re grateful to {soleSponsor?.name ?? 'our sponsors'} for supporting Apex and our members.
+                </p>
+              </div>
+              <ul className="m-0 flex min-w-0 max-w-full list-none flex-wrap gap-3 p-0 md:justify-end" role="list">
+                {sponsors.map(({ _id, name, url, storageId }) => {
+                  // Use Susquehanna's reverse logo for the original upload and respect replacements.
+                  const useReverseLogo = _id === susquehannaSponsor._id || storageId === legacySusquehannaLogo
+                  const artwork = useReverseLogo ? susquehannaSponsor.url : url
+                  return (
+                    <li
+                      key={_id}
+                      className={useReverseLogo
+                        ? 'flex min-h-8 w-56 max-w-full items-center'
+                        : 'flex min-h-14 w-56 max-w-full items-center justify-center rounded-lg bg-white px-4 py-3'}
+                    >
+                      {artwork
+                        ? <img src={artwork} alt={soleSponsor ? '' : name} className="block h-8 w-full object-contain" loading="lazy" decoding="async" />
+                        : <span className="text-center text-sm font-medium text-[#1a4a60]">{name}</span>}
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
-            <h2 style={{ fontFamily: SERIF, fontSize: 'clamp(30px,4vw,52px)', fontWeight: 400, lineHeight: 1.15, letterSpacing: '-0.02em', color: '#DCF0F8', margin: '0 0 16px 0' }}>
-              Sponsorships
-            </h2>
-            <p style={{ fontSize: 16, color: 'rgba(220,240,250,0.65)', lineHeight: 1.7, maxWidth: 500, margin: '0 0 48px 0' }}>
-              We're grateful to partner with organizations that support Apex and our members.
-            </p>
-            <div style={{ padding: '8px 0' }}>
-              <LogoShowcase logos={sponsors} emptyLabel="Sponsors will appear here soon." uniform />
-            </div>
-          </div>
-        </section>
+          </section>
+        )}
 
       </div>
 
@@ -216,7 +241,7 @@ class ConvexBoundary extends Component<{ children: ReactNode }, { dead: boolean 
 
 function LandingWithData() {
   const placements = useQuery(api.placements.list)
-  const sponsors = useQuery(api.sponsors.list) ?? []
+  const sponsors = useQuery(api.sponsors.list)
   return <Landing placements={resolvePublicPlacements(placements)} sponsors={sponsors} />
 }
 

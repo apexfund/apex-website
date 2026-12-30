@@ -23,19 +23,17 @@ const Header = () => {
       <div className="max-w-7xl mx-auto px-6 sm:px-8">
         <nav style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 72 }}>
 
-          {/* Logo */}
-          <NavLink to="/" className="header-logo" style={{ flexShrink: 0, display: 'flex', alignItems: 'center' }}>
-            <div style={{
-              width: 62,
-              height: 62,
-              borderRadius: '50%',
-              backgroundColor: '#ffffff',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}>
-              <img src={logo} alt="Apex Fund Logo" style={{ height: 38, width: 'auto', objectFit: 'contain' }} />
-            </div>
+          <NavLink
+            to="/"
+            aria-label="Apex Fund home"
+            className="header-logo flex min-h-11 shrink-0 items-center gap-2 rounded-sm text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white sm:gap-3"
+            onClick={() => setIsOpen(false)}
+          >
+            {/* Crop the mountain artwork above the original lettering for the horizontal lockup. */}
+            <span className="relative block h-[33px] w-24 overflow-hidden" aria-hidden="true">
+              <img src={logo} alt="" className="absolute -top-1 -left-1.5 w-[108px] max-w-none brightness-0 invert drop-shadow-[0_0_0.35px_#fff]" />
+            </span>
+            <span className="font-serif text-xl leading-none whitespace-nowrap sm:text-[1.375rem]">Apex Fund</span>
           </NavLink>
 
           {/* Desktop links — display managed entirely by Tailwind so hidden works on mobile */}
@@ -67,6 +65,7 @@ const Header = () => {
             style={{ color: ON_STRIP, background: 'none', border: 'none', cursor: 'pointer', padding: 4 }}
             onClick={() => setIsOpen(!isOpen)}
             aria-label="Toggle menu"
+            aria-expanded={isOpen}
           >
             {isOpen ? <X size={22} /> : <Menu size={22} />}
           </button>
