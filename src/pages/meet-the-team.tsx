@@ -71,6 +71,7 @@ function TeamGraphic() {
 
   return (
     <svg
+      className="hero-graphic"
       viewBox="0 0 480 480"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -143,13 +144,6 @@ function sortAlpha<T extends { name: string }>(arr: T[]): T[] {
   return [...arr].sort((a, b) => firstName(a.name).localeCompare(firstName(b.name), 'en'))
 }
 
-// Convex may not be configured in every build (e.g. static preview); guard it.
-function useOptionalQuery<T>(query: Parameters<typeof useQuery>[0]): T | undefined {
-  const hasConvex = !!import.meta.env.VITE_CONVEX_URL
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  return hasConvex ? (useQuery(query) as T | undefined) : undefined
-}
-
 type TeamMember = {
   _id: string
   name: string
@@ -160,23 +154,18 @@ type TeamMember = {
   url: string | null
 }
 
-const MeetTheTeam = ({ members = [] }: { members?: TeamMember[] }) => {
-  const executiveBoardMembers = sortAlpha(members.filter(m => m.execBoard))
-  const quantOther = sortAlpha(members.filter(m => !m.execBoard && m.team === 'Quantitative Team'))
-  const fundOther = sortAlpha(members.filter(m => !m.execBoard && m.team === 'Fundamental Team'))
+const MeetTheTeam = ({ members, unavailable = false }: { members?: TeamMember[]; unavailable?: boolean }) => {
+  const roster = members ?? []
+  const executiveBoardMembers = sortAlpha(roster.filter(m => m.execBoard))
+  const quantOther = sortAlpha(roster.filter(m => !m.execBoard && m.team === 'Quantitative Team'))
+  const fundOther = sortAlpha(roster.filter(m => !m.execBoard && m.team === 'Fundamental Team'))
+  const status = unavailable ? 'The team roster is currently unavailable.'
+    : members === undefined ? 'Loading the team roster…'
+    : !executiveBoardMembers.length && !quantOther.length && !fundOther.length ? 'No team members are listed yet.'
+    : null
 
   return (
     <div style={{ minHeight: '100vh', paddingTop: 72 }}>
-      <style>{`
-        @keyframes heroSlideIn {
-          from { opacity: 0; transform: translateX(-32px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        .hero-slide {
-          opacity: 0;
-          animation: heroSlideIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-      `}</style>
 
       {/* ════ HERO ════ */}
       <div style={{ background: HERO_GRADIENT, overflowX: 'hidden' }}>
@@ -231,6 +220,7 @@ const MeetTheTeam = ({ members = [] }: { members?: TeamMember[] }) => {
 
       {/* ════ BODY SECTIONS ════ */}
       <div style={{ backgroundColor: '#fff' }}>
+        {status && <p role="status" className="mx-auto max-w-7xl px-6 py-16 text-center text-slate-600">{status}</p>}
 
         {/* Executive Board */}
         {executiveBoardMembers.length > 0 && (
@@ -312,10 +302,11 @@ const MeetTheTeam = ({ members = [] }: { members?: TeamMember[] }) => {
 }
 
 function MeetTheTeamData() {
-  const members = useOptionalQuery<TeamMember[]>(api.teamMembers.list) ?? []
+  const members = useQuery(api.teamMembers.list)
   return <MeetTheTeam members={members} />
 }
 
 export default function MeetTheTeamPage() {
-  return <ConvexErrorBoundary fallback={<MeetTheTeam members={[]} />}><MeetTheTeamData /></ConvexErrorBoundary>
+  if (!import.meta.env.VITE_CONVEX_URL) return <MeetTheTeam unavailable />
+  return <ConvexErrorBoundary fallback={<MeetTheTeam unavailable />}><MeetTheTeamData /></ConvexErrorBoundary>
 }

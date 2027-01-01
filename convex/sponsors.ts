@@ -22,7 +22,7 @@ export const create = mutation({
   handler: async (ctx, { sessionToken, name, storageId }) => {
     await requireAdminSession(ctx, sessionToken)
     const existing = await ctx.db.query('sponsors').collect()
-    const order = existing.length
+    const order = existing.reduce((max, item) => Math.max(max, item.order), -1) + 1
     return await ctx.db.insert('sponsors', { name, storageId, order })
   },
 })

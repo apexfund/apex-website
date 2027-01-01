@@ -17,8 +17,8 @@ type Status = 'open' | 'closed'
 interface Track { id: string; title: string; team: string; description: string; ideal: string; skills: string[]; status: Status; formLink: string }
 
 const tracks: Track[] = [
-  { id: 'quantitative', title: 'Quantitative Analyst', team: 'Quantitative Team', description: 'Work at the intersection of finance and technology. Members typically focus on one of two tracks: research and trading, where you develop algorithmic strategies, build backtesting frameworks, and analyze real market data; or development, where you build the tools, infrastructure, and software that power our trading systems. We have active projects in both areas.', ideal: 'Computer Science, Mathematics, Statistics, or Engineering majors', skills: ['Curiosity about markets', 'Willingness to learn', 'Analytical thinking', 'Python / R (optional but recommended)', 'Statistics / probability (optional)', 'SQL (optional)', 'Linear algebra (optional)'], status: 'open', formLink: 'https://docs.google.com/forms/d/e/1FAIpQLScDeBLcI0nE7xY8kuF2WjBbxbv0CYtuxGcsXZeMmVOGV9S-dg/viewform' },
-  { id: 'fundamental', title: 'Fundamental Analyst', team: 'Fundamental Team', description: 'Conduct in-depth research on public equities, build financial models, and develop investment theses. Manage real long/short positions and present recommendations to the investment committee.', ideal: 'Finance, Business, Economics, or Accounting majors', skills: ['Curiosity about markets', 'Willingness to learn', 'Strong work ethic', 'Excel / financial modeling (optional but recommended)', 'Accounting basics (optional)', 'DCF / valuation (optional)', 'Bloomberg / FactSet (optional)'], status: 'open', formLink: 'https://docs.google.com/forms/d/e/1FAIpQLSctz9MGrWAjrBS00rxptViEXf3xu663xmDXMMBahzBj-xvyPg/viewform' },
+  { id: 'quantitative', title: 'Quantitative Analyst', team: 'Quantitative Team', description: 'Work at the intersection of finance and technology. Members typically focus on one of two tracks: research and trading, where you develop algorithmic strategies, build backtesting frameworks, and analyze real market data; or development, where you build the tools, infrastructure, and software that power our trading systems. We have active projects in both areas.', ideal: 'Computer Science, Mathematics, Statistics, or Engineering majors', skills: ['Curiosity about markets', 'Willingness to learn', 'Analytical thinking', 'Python / R (optional but recommended)', 'Statistics / probability (optional)', 'SQL (optional)', 'Linear algebra (optional)'], status: 'closed', formLink: 'https://docs.google.com/forms/d/e/1FAIpQLScDeBLcI0nE7xY8kuF2WjBbxbv0CYtuxGcsXZeMmVOGV9S-dg/viewform' },
+  { id: 'fundamental', title: 'Fundamental Analyst', team: 'Fundamental Team', description: 'Conduct in-depth research on public equities, build financial models, and develop investment theses. Manage real long/short positions and present recommendations to the investment committee.', ideal: 'Finance, Business, Economics, or Accounting majors', skills: ['Curiosity about markets', 'Willingness to learn', 'Strong work ethic', 'Excel / financial modeling (optional but recommended)', 'Accounting basics (optional)', 'DCF / valuation (optional)', 'Bloomberg / FactSet (optional)'], status: 'closed', formLink: 'https://docs.google.com/forms/d/e/1FAIpQLSctz9MGrWAjrBS00rxptViEXf3xu663xmDXMMBahzBj-xvyPg/viewform' },
 ]
 
 const steps = [
@@ -77,6 +77,7 @@ function JoinGraphic() {
 
   return (
     <svg
+      className="hero-graphic"
       viewBox="0 0 480 480"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -170,16 +171,6 @@ const JoinUs = ({ placements = defaultPlacements }: { placements?: Placement[] }
 
   return (
   <div style={{ minHeight: '100vh', paddingTop: 72 }}>
-    <style>{`
-      @keyframes heroSlideIn {
-        from { opacity: 0; transform: translateX(-32px); }
-        to   { opacity: 1; transform: translateX(0); }
-      }
-      .hero-slide {
-        opacity: 0;
-        animation: heroSlideIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-      }
-    `}</style>
 
     {/* ════ HERO ════ */}
     <div style={{ background: HERO_GRADIENT, overflowX: 'hidden' }}>
@@ -340,7 +331,8 @@ const JoinUs = ({ placements = defaultPlacements }: { placements?: Placement[] }
 
 function JoinUsData() {
   const placements = useQuery(api.placements.list)
-  return <JoinUs placements={resolvePublicPlacements(placements)} />
+  const removedKeys = useQuery(api.placements.listRemovedCatalogKeys)
+  return <JoinUs placements={resolvePublicPlacements(placements, removedKeys)} />
 }
 
 export default function JoinUsPage() {

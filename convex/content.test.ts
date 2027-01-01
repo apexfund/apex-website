@@ -3,6 +3,7 @@ import { convexTest, type TestConvex } from 'convex-test'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { api, internal } from './_generated/api'
 import { placementCatalog } from './placementCatalog'
+import { resolvePublicPlacements } from '../src/utils/placements'
 import schema from './schema'
 
 const modules = import.meta.glob(['./**/*.ts', '!./**/*.test.ts'])
@@ -12,9 +13,11 @@ const article = { title: 'Risk Update', date: '2026-12-30', slug: 'risk-update',
 beforeEach(() => {
   vi.stubEnv('ADMIN_PASSWORD', password)
   vi.stubEnv('ADMIN_SESSION_VERSION', 'test-version')
+  vi.stubEnv('CONVEX_SITE_URL', 'https://apex.example')
 })
 
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllEnvs()
 })
 
@@ -64,9 +67,9 @@ test('articles have unique URLs, clear optional fields, and list metadata only',
   await expect(t.mutation(api.articles.create, { ...article, sessionToken })).rejects.toThrow('already in use')
   await expect(t.mutation(api.articles.create, { ...article, sessionToken, slug: 'a/b' })).rejects.toThrow('URL slug')
   const secondId = await t.mutation(api.articles.create, { ...article, sessionToken, slug: 'second-article' })
-  await expect(t.mutation(api.articles.update, { ...article, sessionToken, id: secondId })).rejects.toThrow('already in use')
+  await expect(t.mutation(api.articles.update, { ...article, sessionToken, id: secondId, expectedRevision: 0 })).rejects.toThrow('already in use')
 
-  await t.mutation(api.articles.update, { ...article, id, sessionToken, category: null, description: null })
+  await t.mutation(api.articles.update, { ...article, id, sessionToken, expectedRevision: 0, category: null, description: null })
   const cards = await t.query(api.articles.list)
   const card = cards.find(card => card._id === id)
   expect(card).toMatchObject({ title: article.title, slug: article.slug, date: article.date })
@@ -74,6 +77,48 @@ test('articles have unique URLs, clear optional fields, and list metadata only',
   expect(card).not.toHaveProperty('category')
   expect(card).not.toHaveProperty('description')
   await expect(t.query(api.articles.getForEdit, { id, sessionToken })).resolves.toMatchObject({ content: article.content })
+})
+
+test('legacy URLs survive edits and renames, and stale edits leave the saved report intact', async () => {
+  const t = convexTest(schema, modules)
+  const sessionToken = await signIn(t)
+  const legacyReport = { ...article, slug: 'risk_update' }
+  const id = await t.run(ctx => ctx.db.insert('articles', legacyReport))
+  await t.mutation(api.articles.update, { ...legacyReport, title: 'Corrected title', id, sessionToken, expectedRevision: 0 })
+  await expect(t.mutation(api.articles.update, { ...legacyReport, id, sessionToken, expectedRevision: 0 }))
+    .rejects.toThrow('changed while you were editing')
+  await expect(t.query(api.articles.getBySlug, { slug: legacyReport.slug }))
+    .resolves.toMatchObject({ _id: id, title: 'Corrected title', revision: 1 })
+
+  await t.mutation(api.articles.update, { ...article, id, sessionToken, expectedRevision: 1 })
+  await expect(t.query(api.articles.getBySlug, { slug: legacyReport.slug })).resolves.toMatchObject({ _id: id, slug: article.slug })
+  await t.mutation(api.articles.update, { ...article, slug: 'renamed-report', id, sessionToken, expectedRevision: 2 })
+  await expect(t.mutation(api.articles.create, { ...article, sessionToken })).rejects.toThrow('already in use')
+  await t.mutation(api.articles.update, { ...article, id, sessionToken, expectedRevision: 3 })
+  await expect(t.query(api.articles.getBySlug, { slug: 'renamed-report' })).resolves.toMatchObject({ _id: id, slug: article.slug })
+  await t.mutation(api.articles.remove, { id, sessionToken })
+  await expect(t.query(api.articles.getBySlug, { slug: legacyReport.slug })).resolves.toBeNull()
+})
+
+test('report image cleanup removes abandoned uploads and preserves copied images until the last report is removed', async () => {
+  vi.useFakeTimers()
+  const t = convexTest(schema, modules)
+  const sessionToken = await signIn(t)
+  const upload = { sessionToken, bytes: new Uint8Array([1, 2, 3]).buffer, contentType: 'image/png' }
+  const { storageId: abandoned } = await t.mutation(api.articles.uploadImage, upload)
+  const { storageId, url } = await t.mutation(api.articles.uploadImage, upload)
+  const content = `![Shared figure](${url})`
+  const first = await t.mutation(api.articles.create, { ...article, sessionToken, content, images: [storageId] })
+  const second = await t.mutation(api.articles.create, { ...article, slug: 'follow-up', sessionToken, content })
+
+  await t.mutation(api.articles.remove, { id: first, sessionToken })
+  await t.finishAllScheduledFunctions(() => vi.runAllTimers())
+  await expect(t.run(ctx => ctx.db.system.get('_storage', abandoned))).resolves.toBeNull()
+  await expect(t.run(ctx => ctx.db.system.get('_storage', storageId))).resolves.not.toBeNull()
+
+  await t.mutation(api.articles.remove, { id: second, sessionToken: await signIn(t) })
+  await t.finishAllScheduledFunctions(() => vi.runAllTimers())
+  await expect(t.run(ctx => ctx.db.system.get('_storage', storageId))).resolves.toBeNull()
 })
 
 test('the article audit reports existing duplicate and invalid URLs without changing them', async () => {
@@ -127,4 +172,32 @@ test('the initial catalog import keeps legacy record IDs and curated positions',
   const placements = await t.query(api.placements.list)
   expect(placements[0]).toMatchObject({ _id: id, catalogKey: 'citadel', order: 0 })
   expect(placements.map(placement => placement.catalogKey)).toEqual(placementCatalog.map(entry => entry.key))
+})
+
+test('refreshing the catalog keeps an intentional removal off both placement grids', async () => {
+  const t = convexTest(schema, modules)
+  const sessionToken = await signIn(t)
+  await t.mutation(internal.placements.refreshCatalog, {})
+  const original = await t.query(api.placements.list)
+  const removed = original.find(placement => placement.catalogKey === 'citadel')!
+  await t.mutation(api.placements.remove, { id: removed._id, sessionToken })
+
+  await expect(t.mutation(internal.placements.refreshCatalog, { dryRun: true })).resolves.toMatchObject({ added: 0 })
+  await t.mutation(internal.placements.refreshCatalog, {})
+  const removedKeys = await t.query(api.placements.listRemovedCatalogKeys)
+  const remaining = await t.query(api.placements.list)
+  expect(removedKeys).toEqual(['citadel'])
+  expect(remaining.map(placement => placement._id)).toEqual(original.filter(row => row._id !== removed._id).map(row => row._id))
+  expect(resolvePublicPlacements(remaining, removedKeys).some(row => row.catalogKey === 'citadel')).toBe(false)
+  expect(resolvePublicPlacements(undefined, removedKeys).some(row => row.asset === 'citadel')).toBe(false)
+})
+
+test('a new sponsor follows existing sponsors even when earlier positions were deleted', async () => {
+  const t = convexTest(schema, modules)
+  const sessionToken = await signIn(t)
+  const storageId = await t.run(ctx => ctx.storage.store(new Blob(['logo'], { type: 'image/png' })))
+  await t.run(ctx => ctx.db.insert('sponsors', { name: 'Existing', storageId, order: 3 }))
+  await t.mutation(api.sponsors.create, { sessionToken, name: 'New', storageId })
+  const sponsors = await t.query(api.sponsors.list)
+  expect(sponsors.map(({ name, order }) => [name, order])).toEqual([['Existing', 3], ['New', 4]])
 })

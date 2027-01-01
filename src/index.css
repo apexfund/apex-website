@@ -1,5 +1,35 @@
 @import "tailwindcss";
 
+@keyframes heroSlideIn {
+  from { opacity: 0; transform: translateX(-32px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero-slide {
+    animation: heroSlideIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Keep the drawings' final keyframes, including paths drawn with stroke offsets. */
+  .hero-graphic * {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+.footer-link {
+  color: rgba(0, 0, 0, 0.5);
+  font-size: 14px;
+  text-decoration: none;
+  transition: color 0.2s;
+}
+
+.footer-link:hover, .footer-link:focus-visible {
+  color: #000;
+}
+
 :root {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   line-height: 1.5;

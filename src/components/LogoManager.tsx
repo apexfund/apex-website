@@ -47,7 +47,7 @@ export default function LogoManager({
   blurb,
 }: {
   sessionToken: string
-  apiModule: typeof api.placements
+  apiModule: Pick<typeof api.placements, 'list' | 'generateUploadUrl' | 'create' | 'remove' | 'reorder' | 'rename' | 'replaceImage'>
   heading: string
   blurb: string
 }) {

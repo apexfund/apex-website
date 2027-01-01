@@ -80,6 +80,22 @@ export const unselectedPlacements: readonly PlacementCatalogEntry[] = [
 const allPlacements = [...placementCatalog, ...unselectedPlacements]
 const placementsByKey = new Map(allPlacements.map(placement => [placement.key, placement]))
 
+export function normalizePlacementName(name: string) {
+  return name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
+}
+
+export function getCatalogPlacement({ catalogKey, storageId, name }: {
+  catalogKey?: string
+  storageId?: string
+  name: string
+}) {
+  if (catalogKey) return placementsByKey.get(catalogKey)
+  const normalizedName = normalizePlacementName(name)
+  return (storageId ? placementCatalog.find(entry => entry.previousStorageId === storageId) : undefined)
+    ?? placementCatalog.find(entry => [entry.name, ...(entry.previousNames ?? [])]
+      .some(candidate => normalizePlacementName(candidate) === normalizedName))
+}
+
 export function getPlacementGroup(key?: string, storageId?: string): PlacementGroup | undefined {
   if (key) return placementsByKey.get(key)?.group
   if (storageId) return placementCatalog.find(entry => entry.previousStorageId === storageId)?.group

@@ -2,7 +2,7 @@ import { query, mutation, internalMutation } from './_generated/server'
 import { v } from 'convex/values'
 import { requireAdminSession } from './adminAuth'
 import { fileUrl } from './storageUrl'
-import { getPlacementArtwork, placementCatalog } from './placementCatalog'
+import { getCatalogPlacement, getPlacementArtwork, normalizePlacementName, placementCatalog } from './placementCatalog'
 
 /**
  * Return a short-lived URL that the admin client POSTs the logo file to.
@@ -28,6 +28,12 @@ export const create = mutation({
     await requireAdminSession(ctx, sessionToken)
     const existing = await ctx.db.query('placements').collect()
     const order = existing.reduce((max, item) => Math.max(max, item.order), -1) + 1
+    const catalogKey = getCatalogPlacement({ name, storageId })?.key
+    if (catalogKey) {
+      const removed = await ctx.db.query('removedPlacementKeys')
+        .withIndex('by_catalogKey', q => q.eq('catalogKey', catalogKey)).unique()
+      if (removed) await ctx.db.delete('removedPlacementKeys', removed._id)
+    }
     return await ctx.db.insert('placements', { name, storageId, order })
   },
 })
@@ -116,11 +122,23 @@ export const remove = mutation({
     await requireAdminSession(ctx, sessionToken)
     const doc = await ctx.db.get(id)
     if (doc) {
+      const catalogKey = getCatalogPlacement(doc)?.key
+      if (catalogKey) {
+        const removed = await ctx.db.query('removedPlacementKeys')
+          .withIndex('by_catalogKey', q => q.eq('catalogKey', catalogKey)).unique()
+        if (!removed) await ctx.db.insert('removedPlacementKeys', { catalogKey })
+      }
       if (doc.storageId) await ctx.storage.delete(doc.storageId)
       await ctx.db.delete(id)
     }
     return null
   },
+})
+
+export const listRemovedCatalogKeys = query({
+  args: {},
+  returns: v.array(v.string()),
+  handler: async (ctx) => (await ctx.db.query('removedPlacementKeys').collect()).map(row => row.catalogKey),
 })
 
 /** Apply the curated roster once while preserving record IDs and other employers. */
@@ -131,13 +149,13 @@ export const refreshCatalog = internalMutation({
     const rows = (await ctx.db.query('placements').collect()).sort((a, b) => a.order - b.order)
     const initialImport = !rows.some(row => row.catalogKey)
     let nextOrder = (rows[rows.length - 1]?.order ?? -1) + 1
-    const normalize = (name: string) => name.normalize('NFKD').toLowerCase().replace(/[^a-z0-9]/g, '')
+    const removed = new Set((await ctx.db.query('removedPlacementKeys').collect()).map(row => row.catalogKey))
     const matches = new Set<string>()
-    const plan = placementCatalog.map((entry, order) => {
-      const names = [entry.name, ...(entry.previousNames ?? [])].map(normalize)
+    const plan = placementCatalog.filter(entry => !removed.has(entry.key)).map((entry, order) => {
+      const names = [entry.name, ...(entry.previousNames ?? [])].map(normalizePlacementName)
       const row = rows.find(row => row.catalogKey === entry.key)
         ?? rows.find(row => !row.catalogKey && row.storageId && entry.previousStorageId === row.storageId)
-        ?? rows.find(row => !row.catalogKey && names.includes(normalize(row.name)))
+        ?? rows.find(row => !row.catalogKey && names.includes(normalizePlacementName(row.name)))
       if (row) matches.add(row._id)
       return { entry, order, row }
     })

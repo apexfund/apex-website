@@ -5,17 +5,23 @@ Website for student led investment fund __Apex Fund__.
 
 Set `VITE_CONVEX_URL` to the Convex deployment URL before building the frontend. `npm run build` builds for Vercel at the domain root. `npm run deploy` builds for the GitHub Pages project path `/apex-website/` and publishes a fallback page for direct links.
 
+Use `npm run build:static` for a local preview with bundled assets. The roster and research show an unavailable message in this mode.
+
 Set `ADMIN_PASSWORD` on the Convex deployment. Admin sessions last eight hours. When rotating the password or handing over the site, also set `ADMIN_SESSION_VERSION` to a new value with `npx convex env set --prod ADMIN_SESSION_VERSION <new-version>`. This signs out all existing sessions. The first deployment of session expiration also signs out existing sessions.
 
-Run `npx convex run --prod articles:auditSlugs '{}'` after deploying the backend to identify duplicate or invalid article URLs. Resolve those in Admin → Articles. For duplicate URLs, give the other articles distinct slugs and keep the existing URL for its intended article. The Team admin marks legacy records that need a team before they appear publicly.
+Deploy the Convex backend before the updated site. Run `npx convex run --prod articles:auditSlugs '{}'` to identify duplicate or old-format article URLs. For duplicate URLs, give the other articles distinct slugs and keep the existing URL for its intended article. Existing reports can keep their URLs, and renaming a unique slug keeps the old one as an alias. The Team admin marks legacy records that need a team before they appear publicly.
+
+## Recruiting
+
+Set each track’s status in `src/site/recruiting.ts`. An open track shows an Apply Now button linked to its application form. If only one track is open, the other remains marked closed.
 
 ## Member outcomes
 
-The homepage groups placements by the kind of work Apex members pursued. The homepage and Join Us use the same Convex placements roster and full-color artwork. The bundled catalog provides the 48-employer selected roster when running the site without a Convex connection. The admin can add, rename, replace, remove, and reorder placements once the catalog is applied. Replacement uploads use the existing transparent PNG workflow.
+The homepage groups placements by the kind of work Apex members pursued. The homepage displays the Convex placements roster in full color, and Join Us links to it. The bundled catalog provides the 48-employer selected roster when running the site without a Convex connection. The admin can add, rename, replace, remove, and reorder placements once the catalog is applied. Replacement uploads use the existing transparent PNG workflow.
 
-Deploy the frontend assets and Convex code before applying the roster to production. Preview the import with `npx convex run --prod placements:refreshCatalog '{"dryRun":true}'`, then apply with `npx convex run --prod placements:refreshCatalog`. The import keeps existing record IDs and additional employers. Against the original 33-record roster, the dry run should report 29 updates, 19 additions, and four retained records. Until the import, the public pages match the legacy storage IDs to the bundled artwork and display the reviewed order and additions. The admin keeps excluded employer records and their artwork. Both public pages omit those records by catalog key, legacy storage ID, or name.
+Deploy the frontend assets and Convex code before applying the roster to production. Preview the import with `npx convex run --prod placements:refreshCatalog '{"dryRun":true}'`, then apply with `npx convex run --prod placements:refreshCatalog`. The import keeps existing record IDs and additional employers. Against the original 33-record roster, the dry run should report 29 updates, 19 additions, and four retained records. Until the import, the public pages match the legacy storage IDs to the bundled artwork and display the reviewed order and additions. The admin keeps excluded employer records and their artwork. The homepage omits those records by catalog key, legacy storage ID, or name.
 
-The first import sets the curated order. Later refreshes keep existing positions and append new employers.
+The first import sets the curated order. Later refreshes keep existing positions, skip intentionally removed employers, and append new employers.
 
 The bundled artwork in `public/placements` combines Apex's existing marks with source artwork for [RBC Capital Markets](https://www.rbccm.com/assets/rbccm/images/rbccm_logo.svg), [IBM Research](https://research.ibm.com/), [Stripe](https://stripe.com/newsroom/information), [Balyasny](https://www.bamfunds.com/), and [Meta](https://about.fb.com/news/2021/10/facebook-company-is-now-meta/). The RBC display asset trims the gap between the original shield and wordmark. The retained BMO artwork uses the supplied horizontal BMO Capital Markets mark. The Federal Reserve System seal comes from the [January 2026 Federal Reserve publication](https://www.federalreserve.gov/monetarypolicy/files/FOMC_RulesAuthPamphlet_202601.pdf#page=1).
 

@@ -10,7 +10,18 @@ export default defineSchema({
     content: v.string(),
     slug: v.string(),
     images: v.optional(v.array(v.id('_storage'))),
+    revision: v.optional(v.number()),
   }).index('by_slug', ['slug']),
+
+  articleAliases: defineTable({
+    slug: v.string(),
+    articleId: v.id('articles'),
+  }).index('by_slug', ['slug']).index('by_articleId', ['articleId']),
+
+  articleImages: defineTable({
+    storageId: v.id('_storage'),
+    cleanupAfter: v.number(),
+  }).index('by_storageId', ['storageId']),
 
   adminSessions: defineTable({
     token: v.string(),
@@ -29,6 +40,10 @@ export default defineSchema({
     catalogKey: v.optional(v.string()),
     order: v.number(),
   }),
+
+  removedPlacementKeys: defineTable({
+    catalogKey: v.string(),
+  }).index('by_catalogKey', ['catalogKey']),
 
   sponsors: defineTable({
     name: v.string(),

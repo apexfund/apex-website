@@ -60,6 +60,7 @@ function MissionGraphic() {
 
   return (
     <svg
+      className="hero-graphic"
       viewBox="0 0 480 480"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
@@ -178,16 +179,6 @@ function MissionGraphic() {
 export default function OurMission() {
   return (
     <div style={{ minHeight: '100vh', paddingTop: 72 }}>
-      <style>{`
-        @keyframes heroSlideIn {
-          from { opacity: 0; transform: translateX(-32px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        .hero-slide {
-          opacity: 0;
-          animation: heroSlideIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-      `}</style>
 
       {/* ════ HERO ════ */}
       <div style={{ background: HERO_GRADIENT, overflowX: 'hidden' }}>

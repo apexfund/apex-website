@@ -1,6 +1,6 @@
 import { useState, useEffect, Component } from "react";
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useQuery } from "convex/react";
 import { api } from "../../convex/_generated/api";
 import Header from "../components/header";
@@ -31,37 +31,53 @@ const susquehannaSponsor = {
 } satisfies Sponsor
 const defaultSponsors = [susquehannaSponsor]
 const legacySusquehannaLogo = 'kg2axhmsaf1m7r4anfhg2ez3rh8afp63'
+const fundAssets = 10000
+const reduceMotionQuery = '(prefers-reduced-motion: reduce)'
 
 const Landing = ({ placements = defaultPlacements, sponsors = defaultSponsors }: { placements?: Placement[], sponsors?: Sponsor[] }) => {
   const soleSponsor = sponsors.length === 1 ? sponsors[0] : undefined
-  const [animatedNumber, setAnimatedNumber] = useState(0)
+  const { hash, key } = useLocation()
+  const [animatedNumber, setAnimatedNumber] = useState(() =>
+    window.matchMedia(reduceMotionQuery).matches ? fundAssets : 0
+  )
 
   useEffect(() => {
-    const duration = 5000, target = 10000, start = Date.now()
+    if (hash === '#placements') document.getElementById('placements')?.scrollIntoView()
+  }, [hash, key])
+
+  useEffect(() => {
+    const motion = window.matchMedia(reduceMotionQuery)
+    if (motion.matches) return
+
+    const duration = 5000, target = fundAssets, start = Date.now()
+    let frame = 0
     const animate = () => {
       const p = Math.min((Date.now() - start) / duration, 1)
       const eased = 1 - Math.pow(1 - p, 6)
       const rand = p < 0.7 ? (Math.random() - 0.5) * 0.05 : 0
       setAnimatedNumber(Math.max(0, Math.min(Math.floor(target * eased + target * rand), target)))
-      if (p < 1) requestAnimationFrame(animate); else setAnimatedNumber(target)
+      if (p < 1) frame = requestAnimationFrame(animate); else setAnimatedNumber(target)
     }
-    const t = setTimeout(() => requestAnimationFrame(animate), 600)
-    return () => clearTimeout(t)
+    const timer = window.setTimeout(() => { frame = requestAnimationFrame(animate) }, 600)
+    const stop = () => {
+      window.clearTimeout(timer)
+      window.cancelAnimationFrame(frame)
+    }
+    const handleMotionChange = () => {
+      if (motion.matches) {
+        stop()
+        setAnimatedNumber(target)
+      }
+    }
+    motion.addEventListener('change', handleMotionChange)
+    return () => {
+      stop()
+      motion.removeEventListener('change', handleMotionChange)
+    }
   }, [])
 
   return (
     <div style={{ minHeight: '100vh', paddingTop: 72 }}>
-      <style>{`
-        @keyframes heroSlideIn {
-          from { opacity: 0; transform: translateX(-32px); }
-          to   { opacity: 1; transform: translateX(0); }
-        }
-        .hero-slide {
-          opacity: 0;
-          animation: heroSlideIn 0.75s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-      `}</style>
-
       {/* ════ GRADIENT — hero + placements + sponsors ════ */}
       <div style={{ background: HERO_GRADIENT, overflowX: 'hidden' }}>
         <Header />
@@ -242,8 +258,9 @@ class ConvexBoundary extends Component<{ children: ReactNode }, { dead: boolean 
 
 function LandingWithData() {
   const placements = useQuery(api.placements.list)
+  const removedKeys = useQuery(api.placements.listRemovedCatalogKeys)
   const sponsors = useQuery(api.sponsors.list)
-  return <Landing placements={resolvePublicPlacements(placements)} sponsors={sponsors} />
+  return <Landing placements={resolvePublicPlacements(placements, removedKeys)} sponsors={sponsors} />
 }
 
 export default function LandingPage() {

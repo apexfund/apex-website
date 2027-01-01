@@ -1,8 +1,8 @@
 import logo from '../assets/logo.png'
+import { Link } from 'react-router-dom'
 
 const STRIP = '#ffffff'
 const ON_STRIP = '#000000'
-const ON_STRIP_MUTED = 'rgba(0,0,0,0.5)'
 const ON_STRIP_FAINT = 'rgba(0,0,0,0.35)'
 
 const Footer = () => {
@@ -31,22 +31,22 @@ return (
               {
                 heading: 'Get Involved',
                 links: [
-                  { label: 'Apply', href: '/join-us' },
-                  { label: 'Interest Meeting', href: '/join-us' },
+                  { label: 'Apply', to: '/join-us' },
+                  { label: 'Interest Meeting', to: '/join-us' },
                 ],
               },
               {
                 heading: 'Our Team',
                 links: [
-                  { label: 'Executive Board', href: '/meet-the-team' },
-                  { label: 'Investment Team', href: '/meet-the-team' },
+                  { label: 'Executive Board', to: '/meet-the-team' },
+                  { label: 'Investment Team', to: '/meet-the-team' },
                 ],
               },
               {
                 heading: 'Explore',
                 links: [
-                  { label: 'Research', href: '/our-work' },
-                  { label: 'Member Outcomes', href: '/#placements' },
+                  { label: 'Research', to: '/our-work' },
+                  { label: 'Member Outcomes', to: '/#placements' },
                 ],
               },
             ].map((col) => (
@@ -66,16 +66,13 @@ return (
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   {col.links.map((link) => (
                     <li key={link.label}>
-                      <a
-                        href={link.href}
-                        target={link.external ? '_blank' : undefined}
-                        rel={link.external ? 'noopener noreferrer' : undefined}
-                        style={{ color: ON_STRIP_MUTED, fontSize: 14, textDecoration: 'none', transition: 'color 0.2s' }}
-                        onMouseEnter={(e) => (e.currentTarget.style.color = ON_STRIP)}
-                        onMouseLeave={(e) => (e.currentTarget.style.color = ON_STRIP_MUTED)}
-                      >
-                        {link.label}
-                      </a>
+                      {'to' in link ? <Link className="footer-link" to={link.to}>{link.label}</Link> : (
+                        <a className="footer-link" href={link.href}
+                          target={link.external ? '_blank' : undefined}
+                          rel={link.external ? 'noopener noreferrer' : undefined}>
+                          {link.label}
+                        </a>
+                      )}
                     </li>
                   ))}
                 </ul>

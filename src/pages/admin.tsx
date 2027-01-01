@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useBlocker } from 'react-router-dom'
 import { useConvex, useQuery, useMutation } from 'convex/react'
+import { ConvexError } from 'convex/values'
 import { api } from '../../convex/_generated/api'
 import type { Id } from '../../convex/_generated/dataModel'
 import LogoManager from '../components/LogoManager'
@@ -20,6 +21,11 @@ const ACCENT = '#96BFCF'
 const MAX_ARTICLE_IMAGE_DIMENSION = 1600
 // Hard cap on the uploaded file (after resizing); larger images are rejected.
 const MAX_ARTICLE_IMAGE_BYTES = 1.5 * 1024 * 1024
+
+function articleError(error: unknown, fallback: string) {
+  if (error instanceof ConvexError && typeof error.data === 'string') return error.data
+  return error instanceof Error ? error.message : fallback
+}
 
 function slugify(title: string) {
   return title
@@ -50,7 +56,8 @@ function Admin() {
   const [loginLoading, setLoginLoading] = useState(false)
 
   const [form, setForm] = useState(emptyForm)
-  const [editing, setEditing] = useState<Id<'articles'> | null>(null)
+  const savedForm = useRef(form)
+  const [editing, setEditing] = useState<{ id: Id<'articles'>; revision: number } | null>(null)
   const [tab, setTab] = useState<AdminTab>('list')
   const [deleteConfirm, setDeleteConfirm] = useState<Id<'articles'> | null>(null)
   const [saveError, setSaveError] = useState<string | null>(null)
@@ -58,6 +65,21 @@ function Admin() {
   const articleRequestRef = useRef<ArticleRequest | null>(null)
   const contentRef = useRef<HTMLTextAreaElement>(null)
   const imageInputRef = useRef<HTMLInputElement>(null)
+  const isDirty = (Object.keys(form) as (keyof typeof form)[]).some(key => form[key] !== savedForm.current[key])
+  const blocker = useBlocker(isDirty || !!articleRequest)
+
+  useEffect(() => {
+    if (blocker.state !== 'blocked') return
+    if (window.confirm('Leave this page? Unsaved report changes will be lost.')) blocker.proceed()
+    else blocker.reset()
+  }, [blocker])
+
+  useEffect(() => {
+    if (!isDirty && !articleRequest) return
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault() }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [isDirty, articleRequest])
 
   const expiresAt = useQuery(
     api.adminAuth.validateSession,
@@ -72,8 +94,7 @@ function Admin() {
   const createArticle = useMutation(api.articles.create)
   const updateArticle = useMutation(api.articles.update)
   const removeArticle = useMutation(api.articles.remove)
-  const generateImageUploadUrl = useMutation(api.articles.generateUploadUrl)
-  const getImageUrl = useMutation(api.articles.getImageUrl)
+  const uploadImage = useMutation(api.articles.uploadImage)
 
   useEffect(() => {
     if (!sessionToken || expiresAt === undefined) return
@@ -119,6 +140,7 @@ function Admin() {
 
   async function handleLogout() {
     if (articleRequestRef.current || !sessionToken) return
+    if (isDirty && !window.confirm('Discard unsaved changes to this report and sign out?')) return
     try {
       await logoutMutation({ token: sessionToken })
     } catch {
@@ -135,8 +157,9 @@ function Admin() {
     try {
       const article = await convex.query(api.articles.getForEdit, { sessionToken, id })
       if (!article) throw new Error('This article is no longer available.')
-      setForm({ title: article.title, date: article.date, category: article.category ?? '', description: article.description ?? '', content: article.content, slug: article.slug, images: article.images ?? [] })
-      setEditing(article._id)
+      savedForm.current = { title: article.title, date: article.date, category: article.category ?? '', description: article.description ?? '', content: article.content, slug: article.slug, images: article.images ?? [] }
+      setForm(savedForm.current)
+      setEditing({ id: article._id, revision: article.revision ?? 0 })
       setTab('write')
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Failed to open article')
@@ -169,16 +192,11 @@ function Admin() {
     if (!beginArticleRequest('upload')) return
     try {
       const resized = await resizeImage(file, MAX_ARTICLE_IMAGE_DIMENSION, MAX_ARTICLE_IMAGE_BYTES)
-      const postUrl = await generateImageUploadUrl({ sessionToken })
-      const res = await fetch(postUrl, { method: 'POST', headers: { 'Content-Type': resized.type }, body: resized })
-      if (!res.ok) throw new Error('Image upload failed')
-      const { storageId }: { storageId: Id<'_storage'> } = await res.json()
-      const url = await getImageUrl({ sessionToken, storageId })
-      if (!url) throw new Error('Could not resolve image URL')
+      const { storageId, url } = await uploadImage({ sessionToken, bytes: await resized.arrayBuffer(), contentType: resized.type })
       const alt = file.name.replace(/\.[^.]+$/, '').replace(/[\\[\]]/g, '\\$&')
       insertIntoContent(`![${alt}](${url})`, storageId)
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to upload image')
+      setSaveError(articleError(err, 'Failed to upload image'))
     } finally {
       finishArticleRequest()
       if (imageInputRef.current) imageInputRef.current.value = ''
@@ -186,7 +204,8 @@ function Admin() {
   }
 
   function resetForm(nextTab: AdminTab = 'list') {
-    setForm(emptyForm)
+    savedForm.current = emptyForm()
+    setForm(savedForm.current)
     setEditing(null)
     setTab(nextTab)
     setDeleteConfirm(null)
@@ -194,13 +213,14 @@ function Admin() {
   }
 
   function switchTab(nextTab: AdminTab) {
-    if (!articleRequestRef.current) resetForm(nextTab)
+    if (articleRequestRef.current || (isDirty && !window.confirm('Discard unsaved changes to this report?'))) return
+    resetForm(nextTab)
   }
 
   async function handleSubmit() {
     const title = form.title.trim()
     if (!title || !form.date || !form.content.trim() || !sessionToken || !beginArticleRequest('save')) return
-    const slug = form.slug.trim() || slugify(title)
+    const slug = editing && form.slug === savedForm.current.slug ? form.slug : form.slug.trim() || slugify(title)
     const category = form.category.trim()
     const description = form.description.trim()
     const payload = {
@@ -213,13 +233,13 @@ function Admin() {
     }
     try {
       if (editing) {
-        await updateArticle({ id: editing, ...payload, category: category || null, description: description || null })
+        await updateArticle({ id: editing.id, expectedRevision: editing.revision, ...payload, category: category || null, description: description || null })
       } else {
         await createArticle({ ...payload, category: category || undefined, description: description || undefined })
       }
       resetForm()
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : 'Failed to save article')
+      setSaveError(articleError(err, 'Failed to save article'))
     } finally {
       finishArticleRequest()
     }
